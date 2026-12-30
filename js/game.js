@@ -542,6 +542,48 @@
       toolbarStartBtn.disabled = shiftRunning || shiftEnded;
       toolbarStartBtn.textContent = shiftRunning ? "Running" : "Start";
     }
+    updateScheduleMarker();
+  }
+
+  function renderSchedule(level) {
+    const segsEl = document.getElementById("schedule-segments");
+    const summaryEl = document.getElementById("schedule-summary");
+    if (!segsEl || !level) {
+      return;
+    }
+    const totalDuration = typeof level.duration === "number" ? level.duration : DEFAULT_SHIFT_SECONDS;
+    const schedule =
+      Array.isArray(level.demandSchedule) && level.demandSchedule.length > 0
+        ? level.demandSchedule
+        : [{ fromSec: 0, toSec: totalDuration, demandKw: level.baseDemand || DEFAULT_DEMAND_KW }];
+
+    segsEl.innerHTML = "";
+    const maxDemand = Math.max(1, ...schedule.map((s) => s.demandKw));
+    schedule.forEach((seg) => {
+      const span = Math.max(1, seg.toSec - seg.fromSec);
+      const div = document.createElement("div");
+      div.className = "schedule-seg";
+      div.style.width = `${(span / totalDuration) * 100}%`;
+      const ratio = seg.demandKw / maxDemand;
+      div.style.backgroundColor = ratio > 0.8 ? "#f0a99f" : ratio > 0.55 ? "#f5d78c" : "#b8dca8";
+      div.textContent = `${seg.demandKw} kW`;
+      segsEl.appendChild(div);
+    });
+
+    if (summaryEl) {
+      summaryEl.textContent = schedule.map((s) => `${s.demandKw} kW`).join(" → ");
+    }
+    updateScheduleMarker();
+  }
+
+  function updateScheduleMarker() {
+    const markerEl = document.getElementById("schedule-marker");
+    if (!markerEl || !activeLevel) {
+      return;
+    }
+    const totalDuration = typeof activeLevel.duration === "number" ? activeLevel.duration : DEFAULT_SHIFT_SECONDS;
+    const elapsed = Math.max(0, Math.min(totalDuration, totalDuration - timeRemaining));
+    markerEl.style.left = `${(elapsed / Math.max(1, totalDuration)) * 100}%`;
   }
 
   function stopShiftLoop() {
@@ -1050,16 +1092,21 @@
     }
 
     if (selectedTool === "inspect") {
+      const shadeSet = getTileSet(activeLevel.shadeTiles);
+      let tileSun = sunlightFactor;
+      if (shadeSet.has(`${tile.col},${tile.row}`)) tileSun *= SHADE_MULTIPLIER;
+      if (isTileUnderCloud(tile.col, tile.row)) tileSun *= CLOUD_MULTIPLIER;
+      const sunPct = Math.round(tileSun * 100);
       const unit = placedEquipment.find((i) => i.col === tile.col && i.row === tile.row);
       if (!unit) {
-        updateStatusUI(`Empty tile (${tile.col}, ${tile.row})`);
+        updateStatusUI(`Tile (${tile.col}, ${tile.row}): ${sunPct}% sunlight`);
       } else if (unit.type === "panel") {
         const kw = calculatePanelOutput(unit.col, unit.row, activeLevel);
-        updateStatusUI(`Panel (${tile.col}, ${tile.row}): ${kw.toFixed(1)} kW`);
+        updateStatusUI(`Panel (${tile.col}, ${tile.row}): ${kw.toFixed(1)} kW · ${sunPct}% sun`);
       } else {
         const linked = isBatteryLinked(unit.col, unit.row, activeLevel);
         const kwh = getBatteryKwh(unit);
-        updateStatusUI(`Battery (${tile.col}, ${tile.row}): ${kwh.toFixed(1)} kWh · ${linked ? "LINK" : "Unlinked"}`);
+        updateStatusUI(`Battery (${tile.col}, ${tile.row}): ${kwh.toFixed(1)} kWh · ${linked ? "LINK" : "Unlinked"} · ${sunPct}% sun`);
       }
       return;
     }
@@ -1343,6 +1390,7 @@
     updateSolarOutputUI();
     updateBatteryStorageUI();
     updateShiftHUD();
+    renderSchedule(level);
     updateStatusUI(`${level.name} — Press Start to begin shift`);
     drawFarmBoard(level);
     if (withIntro) {
