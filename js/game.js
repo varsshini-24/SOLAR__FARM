@@ -94,50 +94,269 @@
     sctx.fillRect(69, 50, 4, 2);
   }
 
-  function drawPlaceholderGrid() {
-    if (!canvas || !ctx) {
+  function getTileSet(list) {
+    const set = new Set();
+    if (Array.isArray(list)) {
+      list.forEach(([c, r]) => set.add(`${c},${r}`));
+    }
+    return set;
+  }
+
+  function drawPixelTree(targetCtx, x, y, s) {
+    // Ground shadow
+    targetCtx.fillStyle = "rgba(31, 58, 46, 0.25)";
+    targetCtx.fillRect(x + s * 0.22, y + s * 0.76, s * 0.58, s * 0.14);
+    // Trunk
+    targetCtx.fillStyle = "#5c4028";
+    targetCtx.fillRect(x + s * 0.42, y + s * 0.58, s * 0.16, s * 0.24);
+    // Foliage layers
+    targetCtx.fillStyle = "#1f4729";
+    targetCtx.fillRect(x + s * 0.2, y + s * 0.24, s * 0.6, s * 0.38);
+    targetCtx.fillStyle = "#2f6a3b";
+    targetCtx.fillRect(x + s * 0.24, y + s * 0.16, s * 0.52, s * 0.36);
+    targetCtx.fillStyle = "#488f50";
+    targetCtx.fillRect(x + s * 0.3, y + s * 0.18, s * 0.28, s * 0.2);
+  }
+
+  function drawPixelRock(targetCtx, x, y, s) {
+    targetCtx.fillStyle = "rgba(31, 58, 46, 0.22)";
+    targetCtx.fillRect(x + s * 0.2, y + s * 0.72, s * 0.62, s * 0.12);
+    targetCtx.fillStyle = "#525852";
+    targetCtx.fillRect(x + s * 0.22, y + s * 0.44, s * 0.56, s * 0.3);
+    targetCtx.fillStyle = "#7a827a";
+    targetCtx.fillRect(x + s * 0.26, y + s * 0.36, s * 0.46, s * 0.24);
+    targetCtx.fillStyle = "#a2aaa2";
+    targetCtx.fillRect(x + s * 0.32, y + s * 0.4, s * 0.22, s * 0.1);
+  }
+
+  function drawRoadTile(targetCtx, x, y, s) {
+    targetCtx.fillStyle = "#d2be96";
+    targetCtx.fillRect(x, y, s, s);
+    targetCtx.fillStyle = "#b59f76";
+    targetCtx.fillRect(x, y, s, 4);
+    targetCtx.fillRect(x, y + s - 4, s, 4);
+    // Dashed center markings
+    targetCtx.fillStyle = "#f2e7cc";
+    targetCtx.fillRect(x + s * 0.16, y + s * 0.47, s * 0.28, 4);
+    targetCtx.fillRect(x + s * 0.58, y + s * 0.47, s * 0.28, 4);
+  }
+
+  function drawPowerStation(targetCtx, x, y, s) {
+    // Base pad
+    targetCtx.fillStyle = "#1f3a2e";
+    targetCtx.fillRect(x + s * 0.08, y + s * 0.12, s * 0.84, s * 0.76);
+    targetCtx.fillStyle = "#fbf5e6";
+    targetCtx.fillRect(x + s * 0.12, y + s * 0.16, s * 0.76, s * 0.68);
+    // Mustard roof band
+    targetCtx.fillStyle = "#e2b13c";
+    targetCtx.fillRect(x + s * 0.16, y + s * 0.2, s * 0.68, s * 0.26);
+    // Blue lightning emblem
+    targetCtx.fillStyle = "#2d74a8";
+    targetCtx.fillRect(x + s * 0.44, y + s * 0.22, s * 0.12, s * 0.1);
+    targetCtx.fillRect(x + s * 0.4, y + s * 0.3, s * 0.16, s * 0.06);
+    targetCtx.fillRect(x + s * 0.46, y + s * 0.34, s * 0.1, s * 0.08);
+    // Door / substation bay
+    targetCtx.fillStyle = "#1f3a2e";
+    targetCtx.fillRect(x + s * 0.36, y + s * 0.54, s * 0.28, s * 0.3);
+    targetCtx.fillStyle = "#6bb2d9";
+    targetCtx.fillRect(x + s * 0.18, y + s * 0.54, s * 0.12, s * 0.16);
+    targetCtx.fillRect(x + s * 0.7, y + s * 0.54, s * 0.12, s * 0.16);
+  }
+
+  function drawSolarPanel(targetCtx, x, y, s) {
+    // Ground shadow
+    targetCtx.fillStyle = "rgba(31, 58, 46, 0.25)";
+    targetCtx.fillRect(x + s * 0.14, y + s * 0.76, s * 0.76, s * 0.12);
+    // Frame
+    targetCtx.fillStyle = "#1f3a2e";
+    targetCtx.fillRect(x + s * 0.1, y + s * 0.18, s * 0.8, s * 0.62);
+    targetCtx.fillStyle = "#d9d4c7";
+    targetCtx.fillRect(x + s * 0.14, y + s * 0.22, s * 0.72, s * 0.54);
+
+    // Six blue cells (3 columns x 2 rows)
+    const innerX = x + s * 0.18;
+    const innerY = y + s * 0.26;
+    const cellW = Math.floor((s * 0.64 - 8) / 3);
+    const cellH = Math.floor((s * 0.46 - 4) / 2);
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 3; c++) {
+        const cx = innerX + c * (cellW + 4);
+        const cy = innerY + r * (cellH + 4);
+        targetCtx.fillStyle = "#2d74a8";
+        targetCtx.fillRect(cx, cy, cellW, cellH);
+        targetCtx.fillStyle = "#6bb2d9";
+        targetCtx.fillRect(cx + 2, cy + 2, Math.max(2, cellW - 6), 4);
+      }
+    }
+  }
+
+  function drawBattery(targetCtx, x, y, s, charge) {
+    const level = Math.max(0, Math.min(1, typeof charge === "number" ? charge : 0.65));
+    // Ground shadow
+    targetCtx.fillStyle = "rgba(31, 58, 46, 0.25)";
+    targetCtx.fillRect(x + s * 0.24, y + s * 0.78, s * 0.56, s * 0.1);
+    // Terminal cap
+    targetCtx.fillStyle = "#1f3a2e";
+    targetCtx.fillRect(x + s * 0.38, y + s * 0.14, s * 0.24, s * 0.08);
+    // Gray body
+    targetCtx.fillStyle = "#1f3a2e";
+    targetCtx.fillRect(x + s * 0.2, y + s * 0.2, s * 0.6, s * 0.62);
+    targetCtx.fillStyle = "#9aa09c";
+    targetCtx.fillRect(x + s * 0.24, y + s * 0.24, s * 0.52, s * 0.54);
+    targetCtx.fillStyle = "#c0c5c2";
+    targetCtx.fillRect(x + s * 0.26, y + s * 0.26, s * 0.14, s * 0.5);
+    // Green charge bar slot
+    const barX = x + s * 0.34;
+    const barY = y + s * 0.32;
+    const barW = s * 0.32;
+    const barH = s * 0.38;
+    targetCtx.fillStyle = "#26332c";
+    targetCtx.fillRect(barX, barY, barW, barH);
+    const fillH = Math.round((barH - 4) * level);
+    targetCtx.fillStyle = "#3b8a57";
+    targetCtx.fillRect(barX + 2, barY + barH - 2 - fillH, barW - 4, fillH);
+    targetCtx.fillStyle = "#76c893";
+    if (fillH > 4) {
+      targetCtx.fillRect(barX + 2, barY + barH - 2 - fillH, barW - 4, 4);
+    }
+  }
+
+  function drawPowerLines(targetCtx, lines, tileSize, offsetX, offsetY) {
+    if (!Array.isArray(lines)) {
+      return;
+    }
+    targetCtx.save();
+    targetCtx.strokeStyle = "#1f3a2e";
+    targetCtx.lineWidth = 8;
+    targetCtx.lineCap = "square";
+    lines.forEach(({ from, to }) => {
+      targetCtx.beginPath();
+      targetCtx.moveTo(offsetX + (from[0] + 0.5) * tileSize, offsetY + (from[1] + 0.5) * tileSize);
+      targetCtx.lineTo(offsetX + (to[0] + 0.5) * tileSize, offsetY + (to[1] + 0.5) * tileSize);
+      targetCtx.stroke();
+    });
+
+    targetCtx.strokeStyle = "#4fa4d8";
+    targetCtx.lineWidth = 4;
+    lines.forEach(({ from, to }) => {
+      targetCtx.beginPath();
+      targetCtx.moveTo(offsetX + (from[0] + 0.5) * tileSize, offsetY + (from[1] + 0.5) * tileSize);
+      targetCtx.lineTo(offsetX + (to[0] + 0.5) * tileSize, offsetY + (to[1] + 0.5) * tileSize);
+      targetCtx.stroke();
+    });
+    targetCtx.restore();
+  }
+
+  function drawFarmBoard(level) {
+    if (!canvas || !ctx || !level) {
       return;
     }
 
-    const tileSize = 64;
-    const cols = Math.floor(canvas.width / tileSize);
-    const rows = Math.floor(canvas.height / tileSize);
+    const cols = level.cols || 7;
+    const rows = level.rows || 5;
+    const tileSize = Math.floor(Math.min(canvas.width / cols, canvas.height / rows));
+    const boardW = cols * tileSize;
+    const boardH = rows * tileSize;
+    const offsetX = Math.floor((canvas.width - boardW) / 2);
+    const offsetY = Math.floor((canvas.height - boardH) / 2);
 
-    for (let row = 0; row < rows; row++) {
-      for (let col = 0; col < cols; col++) {
-        const isAlt = (row + col) % 2 === 0;
-        ctx.fillStyle = isAlt ? "#82ad68" : "#77a25f";
-        ctx.fillRect(col * tileSize, row * tileSize, tileSize, tileSize);
+    // Background border fill
+    ctx.fillStyle = "#5c8549";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const shadeSet = getTileSet(level.shadeTiles);
+    const roadSet = getTileSet(level.road);
+    const treeSet = getTileSet(level.trees);
+    const rockSet = getTileSet(level.rocks);
+
+    // 1. Terrain tiles
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x = offsetX + c * tileSize;
+        const y = offsetY + r * tileSize;
+        const key = `${c},${r}`;
+
+        if (roadSet.has(key)) {
+          drawRoadTile(ctx, x, y, tileSize);
+        } else if (shadeSet.has(key)) {
+          ctx.fillStyle = (r + c) % 2 === 0 ? "#4c6b45" : "#44613e";
+          ctx.fillRect(x, y, tileSize, tileSize);
+        } else {
+          ctx.fillStyle = (r + c) % 2 === 0 ? "#88b86a" : "#7cab5f";
+          ctx.fillRect(x, y, tileSize, tileSize);
+          // Sunny grass pixel tufts
+          ctx.fillStyle = "#9ec97e";
+          ctx.fillRect(x + 12, y + 18, 4, 4);
+          ctx.fillRect(x + tileSize - 20, y + tileSize - 24, 4, 4);
+        }
 
         ctx.strokeStyle = "rgba(31, 58, 46, 0.22)";
         ctx.lineWidth = 1;
-        ctx.strokeRect(col * tileSize + 0.5, row * tileSize + 0.5, tileSize - 1, tileSize - 1);
+        ctx.strokeRect(x + 0.5, y + 0.5, tileSize - 1, tileSize - 1);
       }
     }
 
-    const boxW = 320;
-    const boxH = 88;
-    const boxX = (canvas.width - boxW) / 2;
-    const boxY = (canvas.height - boxH) / 2;
+    // 2. Blue power lines
+    drawPowerLines(ctx, level.powerLines, tileSize, offsetX, offsetY);
 
-    ctx.fillStyle = "#1f3a2e";
-    ctx.fillRect(boxX + 5, boxY + 5, boxW, boxH);
+    // 3. Trees & rocks
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x = offsetX + c * tileSize;
+        const y = offsetY + r * tileSize;
+        const key = `${c},${r}`;
+        if (treeSet.has(key)) {
+          drawPixelTree(ctx, x, y, tileSize);
+        }
+        if (rockSet.has(key)) {
+          drawPixelRock(ctx, x, y, tileSize);
+        }
+      }
+    }
 
-    ctx.fillStyle = "#fbf5e6";
-    ctx.fillRect(boxX, boxY, boxW, boxH);
-    ctx.strokeStyle = "#1f3a2e";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(boxX, boxY, boxW, boxH);
+    // 4. Power station near bottom center
+    if (level.powerStation) {
+      const [sc, sr] = level.powerStation;
+      drawPowerStation(ctx, offsetX + sc * tileSize, offsetY + sr * tileSize, tileSize);
+    }
 
-    ctx.fillStyle = "#1b2c23";
-    ctx.font = "bold 20px 'Courier New', monospace";
-    ctx.textAlign = "center";
-    ctx.fillText("G0295 SOLAR FARM", canvas.width / 2, boxY + 38);
+    // 5. Solar panels and batteries
+    if (Array.isArray(level.initialEquipment)) {
+      level.initialEquipment.forEach((item) => {
+        const x = offsetX + item.col * tileSize;
+        const y = offsetY + item.row * tileSize;
+        if (item.type === "panel") {
+          drawSolarPanel(ctx, x, y, tileSize);
+        } else if (item.type === "battery") {
+          drawBattery(ctx, x, y, tileSize, item.charge);
+        }
+      });
+    }
+  }
 
-    ctx.fillStyle = "#4b6154";
-    ctx.font = "bold 13px 'Courier New', monospace";
-    const levelCount = window.SOLAR_FARM_LEVELS ? window.SOLAR_FARM_LEVELS.campaign.length : 0;
-    ctx.fillText(`Canvas ready · ${levelCount} campaign levels`, canvas.width / 2, boxY + 64);
+  function openGameplay(level) {
+    const mainMenu = document.getElementById("main-menu");
+    const gameplayScreen = document.getElementById("gameplay-screen");
+    if (mainMenu) {
+      mainMenu.hidden = true;
+      mainMenu.classList.remove("screen-active");
+    }
+    if (gameplayScreen) {
+      gameplayScreen.hidden = false;
+      gameplayScreen.classList.add("screen-active");
+    }
+    drawFarmBoard(level);
+
+    const statusText = document.getElementById("status-text");
+    if (statusText && level) {
+      statusText.textContent = `${level.name} — ${level.cols}×${level.rows} grid`;
+    }
+  }
+
+  function drawPlaceholderGrid() {
+    if (window.SOLAR_FARM_LEVELS && window.SOLAR_FARM_LEVELS.campaign[0]) {
+      drawFarmBoard(window.SOLAR_FARM_LEVELS.campaign[0]);
+    }
   }
 
   function saveProgress() {
@@ -300,13 +519,17 @@
 
     if (btnPlay) {
       btnPlay.addEventListener("click", () => {
-        setMenuStatus("Starting campaign...");
+        if (window.SOLAR_FARM_LEVELS) {
+          openGameplay(window.SOLAR_FARM_LEVELS.campaign[0]);
+        }
       });
     }
 
     if (btnContinue) {
       btnContinue.addEventListener("click", () => {
-        setMenuStatus("Resuming saved progress...");
+        if (window.SOLAR_FARM_LEVELS) {
+          openGameplay(window.SOLAR_FARM_LEVELS.campaign[0]);
+        }
       });
     }
 
@@ -318,7 +541,9 @@
 
     if (btnFreeBuild) {
       btnFreeBuild.addEventListener("click", () => {
-        setMenuStatus("Free Build uses First Light.");
+        if (window.SOLAR_FARM_LEVELS) {
+          openGameplay(window.SOLAR_FARM_LEVELS.freeBuild);
+        }
       });
     }
 
