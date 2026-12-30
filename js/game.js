@@ -46,6 +46,47 @@
     ctx.imageSmoothingEnabled = false;
   }
 
+  function sanitizeSaveData(raw) {
+    const clean = Object.assign({}, DEFAULT_SAVE);
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return clean;
+    }
+
+    const validIds = new Set(
+      window.SOLAR_FARM_LEVELS ? window.SOLAR_FARM_LEVELS.campaign.map((l) => l.id) : []
+    );
+
+    if (Array.isArray(raw.completedLevels)) {
+      clean.completedLevels = Array.from(
+        new Set(raw.completedLevels.filter((id) => typeof id === "string" && (validIds.size === 0 || validIds.has(id))))
+      );
+    }
+
+    if (raw.bestScores && typeof raw.bestScores === "object" && !Array.isArray(raw.bestScores)) {
+      clean.bestScores = {};
+      Object.keys(raw.bestScores).forEach((id) => {
+        const val = raw.bestScores[id];
+        if ((validIds.size === 0 || validIds.has(id)) && typeof val === "number" && Number.isFinite(val) && val >= 0) {
+          clean.bestScores[id] = Math.round(val);
+        }
+      });
+    }
+
+    if (typeof raw.lastLevelId === "string" && (validIds.size === 0 || validIds.has(raw.lastLevelId))) {
+      clean.lastLevelId = raw.lastLevelId;
+    }
+
+    if (typeof raw.soundEnabled === "boolean") {
+      clean.soundEnabled = raw.soundEnabled;
+    }
+
+    if (typeof raw.unlockedFreeBuild === "boolean") {
+      clean.unlockedFreeBuild = raw.unlockedFreeBuild;
+    }
+
+    return clean;
+  }
+
   function loadSavedData() {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -53,7 +94,7 @@
         return Object.assign({}, DEFAULT_SAVE);
       }
       const parsed = JSON.parse(raw);
-      return Object.assign({}, DEFAULT_SAVE, parsed);
+      return sanitizeSaveData(parsed);
     } catch (_err) {
       return Object.assign({}, DEFAULT_SAVE);
     }
@@ -617,12 +658,19 @@
       shiftEnded = true;
       shiftResult = "win";
       stopShiftLoop();
-      if (!activeLevel.isFreeBuild && !saveData.completedLevels.includes(activeLevel.id)) {
-        saveData.completedLevels.push(activeLevel.id);
+      const finalScore = Math.round(score);
+      if (!activeLevel.isFreeBuild) {
+        if (!saveData.completedLevels.includes(activeLevel.id)) {
+          saveData.completedLevels.push(activeLevel.id);
+        }
+        const prevBest = saveData.bestScores[activeLevel.id];
+        if (typeof prevBest !== "number" || finalScore > prevBest) {
+          saveData.bestScores[activeLevel.id] = finalScore;
+        }
+        saveData.lastLevelId = activeLevel.id;
+        saveProgress();
       }
-      saveData.lastLevelId = activeLevel.id;
-      saveProgress();
-      updateStatusUI(`Shift complete! Final score: ${Math.round(score)}`);
+      updateStatusUI(`Shift complete! Final score: ${finalScore}`);
     }
 
     updateShiftHUD();
@@ -1282,9 +1330,15 @@
 
     if (btnContinue) {
       btnContinue.addEventListener("click", () => {
-        if (window.SOLAR_FARM_LEVELS) {
-          openGameplay(window.SOLAR_FARM_LEVELS.campaign[0]);
+        if (!window.SOLAR_FARM_LEVELS) {
+          return;
         }
+        const campaign = window.SOLAR_FARM_LEVELS.campaign;
+        const target =
+          campaign.find((l) => l.id === saveData.lastLevelId) ||
+          campaign.find((l) => !saveData.completedLevels.includes(l.id)) ||
+          campaign[0];
+        openGameplay(target);
       });
     }
 
