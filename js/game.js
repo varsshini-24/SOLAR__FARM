@@ -34,8 +34,10 @@
   let sunlightFactor = 1;
   let activeClouds = [];
   let shiftRunning = false;
+  let shiftPaused = false;
   let shiftEnded = false;
   let shiftResult = null;
+  let cursorTile = null;
   let timeRemaining = DEFAULT_SHIFT_SECONDS;
   let score = 0;
   let blackoutRisk = 0;
@@ -626,8 +628,21 @@
     return 1;
   }
 
+  function setPaused(paused) {
+    if (!activeLevel || shiftEnded) {
+      return;
+    }
+    shiftPaused = Boolean(paused);
+    const overlay = document.getElementById("pause-overlay");
+    if (overlay) {
+      overlay.hidden = !shiftPaused;
+    }
+    updateStatusUI(shiftPaused ? "Paused." : shiftRunning ? "Shift running — meet electricity demand!" : `${activeLevel.name} — Press Start to begin shift`);
+    drawFarmBoard(activeLevel);
+  }
+
   function tickShift(dtSeconds) {
-    if (!activeLevel || !shiftRunning || shiftEnded) {
+    if (!activeLevel || !shiftRunning || shiftPaused || shiftEnded) {
       return;
     }
 
@@ -1035,6 +1050,17 @@
       const check = validatePlacement(hoverTile.col, hoverTile.row, selectedTool, level);
       drawPlacementPreview(ctx, hoverTile.col, hoverTile.row, selectedTool, metrics, check);
     }
+
+    // 7. Keyboard cursor
+    if (cursorTile) {
+      const cx = offsetX + cursorTile.col * tileSize;
+      const cy = offsetY + cursorTile.row * tileSize;
+      ctx.save();
+      ctx.strokeStyle = "#e2b13c";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(cx + 3, cy + 3, tileSize - 6, tileSize - 6);
+      ctx.restore();
+    }
   }
 
   function pushUndoSnapshot() {
@@ -1081,7 +1107,7 @@
   }
 
   function handlePlaceAt(clientX, clientY) {
-    if (!activeLevel) {
+    if (!activeLevel || shiftPaused) {
       return;
     }
     const tile = clientToTile(clientX, clientY, activeLevel);
@@ -1203,15 +1229,92 @@
     const startBtn = document.getElementById("btn-start-shift");
     const toolbarStartBtn = document.getElementById("toolbar-start-shift");
     const restartBtn = document.getElementById("btn-restart-shift");
+    const pauseBtn = document.getElementById("btn-pause");
+    const resumeBtn = document.getElementById("btn-resume");
+    const pauseRestartBtn = document.getElementById("btn-pause-restart");
+    const pauseMenuBtn = document.getElementById("btn-pause-menu");
     const undoBtn = document.getElementById("btn-undo");
+
+    if (pauseBtn) {
+      pauseBtn.addEventListener("click", () => setPaused(!shiftPaused));
+    }
+    if (resumeBtn) {
+      resumeBtn.addEventListener("click", () => setPaused(false));
+    }
+    if (pauseRestartBtn) {
+      pauseRestartBtn.addEventListener("click", () => {
+        setPaused(false);
+        restartShift();
+      });
+    }
+    if (pauseMenuBtn) {
+      pauseMenuBtn.addEventListener("click", () => {
+        setPaused(false);
+        showMainMenu();
+      });
+    }
 
     if (undoBtn) {
       undoBtn.addEventListener("click", undoLastAction);
     }
 
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && pendingMove !== null) {
-        cancelPendingMove();
+      const gameplayScreen = document.getElementById("gameplay-screen");
+      if (!gameplayScreen || gameplayScreen.hidden || !activeLevel) {
+        return;
+      }
+
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (pendingMove !== null) {
+          cancelPendingMove();
+        } else {
+          setPaused(!shiftPaused);
+        }
+        return;
+      }
+
+      if (shiftPaused) {
+        return;
+      }
+
+      const cols = activeLevel.cols || 7;
+      const rows = activeLevel.rows || 5;
+      if (!cursorTile) {
+        cursorTile = { col: 0, row: 0 };
+      }
+
+      if (event.key === "ArrowUp") {
+        event.preventDefault();
+        cursorTile.row = Math.max(0, cursorTile.row - 1);
+        hoverTile = { col: cursorTile.col, row: cursorTile.row, outOfBounds: false };
+        drawFarmBoard(activeLevel);
+      } else if (event.key === "ArrowDown") {
+        event.preventDefault();
+        cursorTile.row = Math.min(rows - 1, cursorTile.row + 1);
+        hoverTile = { col: cursorTile.col, row: cursorTile.row, outOfBounds: false };
+        drawFarmBoard(activeLevel);
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        cursorTile.col = Math.max(0, cursorTile.col - 1);
+        hoverTile = { col: cursorTile.col, row: cursorTile.row, outOfBounds: false };
+        drawFarmBoard(activeLevel);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        cursorTile.col = Math.min(cols - 1, cursorTile.col + 1);
+        hoverTile = { col: cursorTile.col, row: cursorTile.row, outOfBounds: false };
+        drawFarmBoard(activeLevel);
+      } else if (event.key === "Enter" || event.key === " ") {
+        if (canvas) {
+          event.preventDefault();
+          const rect = canvas.getBoundingClientRect();
+          const { tileSize, offsetX, offsetY } = getBoardMetrics(activeLevel);
+          const scaleX = rect.width / canvas.width;
+          const scaleY = rect.height / canvas.height;
+          const cx = rect.left + (offsetX + (cursorTile.col + 0.5) * tileSize) * scaleX;
+          const cy = rect.top + (offsetY + (cursorTile.row + 0.5) * tileSize) * scaleY;
+          handlePlaceAt(cx, cy);
+        }
       }
     });
 

@@ -646,6 +646,17 @@ body {
   transition: width 0.08s linear;
 }
 
+.modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.modal-actions .btn {
+  width: 100%;
+}
+
 #game-canvas {
   display: block;
   width: 100%;

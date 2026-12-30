@@ -89,6 +89,7 @@
             <h1 class="brand-title">Solar Farm</h1>
           </div>
           <div class="header-actions">
+            <button id="btn-pause" class="btn btn-secondary" type="button">Pause</button>
             <button id="btn-undo" class="btn btn-secondary" type="button" disabled>Undo</button>
             <button id="btn-start-shift" class="btn btn-primary" type="button">Start</button>
             <button id="btn-restart-shift" class="btn btn-secondary" type="button">Restart</button>
@@ -165,6 +166,16 @@
               <p id="intro-level-tip" class="intro-tip-box">Place two sunny panels, connect one battery, and press Start.</p>
               <div class="thin-progress-track">
                 <div id="intro-progress-fill" class="thin-progress-fill"></div>
+              </div>
+            </div>
+          </div>
+          <div id="pause-overlay" class="board-overlay" hidden>
+            <div class="modal-card panel">
+              <h2 class="intro-level-name">Paused</h2>
+              <div class="modal-actions">
+                <button id="btn-resume" class="btn btn-primary" type="button">Resume</button>
+                <button id="btn-pause-restart" class="btn btn-secondary" type="button">Restart Level</button>
+                <button id="btn-pause-menu" class="btn btn-secondary" type="button">Main Menu</button>
               </div>
             </div>
           </div>
