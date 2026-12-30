@@ -396,27 +396,54 @@ body {
   image-rendering: crisp-edges;
 }
 
-.toolbar-placeholder {
+.toolbar {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
   margin-top: 12px;
   padding-top: 12px;
   border-top: var(--border-width) solid var(--border-dark);
 }
 
+.tool-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-tool {
+  background-color: var(--panel-cream-alt);
+  color: var(--text-main);
+  padding: 7px 12px;
+  font-size: 0.78rem;
+}
+
+.btn-tool.active,
+.btn-tool[aria-pressed="true"] {
+  background-color: var(--accent-mustard);
+  color: var(--text-main);
+}
+
+.toolbar-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .accent-chip {
   padding: 4px 8px;
-  background-color: var(--panel-cream-alt);
+  background-color: var(--accent-mustard);
   border: 2px solid var(--border-dark);
   font-size: 0.78rem;
   font-weight: 700;
 }
 
 .status-text {
-  margin-left: auto;
   font-size: 0.8rem;
+  font-weight: 700;
   color: var(--text-muted);
 }
 

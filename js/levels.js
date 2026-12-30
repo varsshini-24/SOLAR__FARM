@@ -9,6 +9,7 @@
       cols: 7,
       rows: 5,
       tileSize: 96,
+      budget: 500,
       shadeTiles: [
         [0, 0],
         [1, 0],
@@ -69,6 +70,7 @@
     id: "free-build",
     name: "Free Build",
     subtitle: "Practice board using First Light terrain.",
+    budget: Infinity,
     isFreeBuild: true,
   });
 

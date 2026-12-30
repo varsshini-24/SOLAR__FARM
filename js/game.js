@@ -10,7 +10,18 @@
     soundEnabled: true,
   };
 
+  const EQUIPMENT_COSTS = {
+    panel: 100,
+    battery: 150,
+  };
+
   let saveData = Object.assign({}, DEFAULT_SAVE);
+  let activeLevel = null;
+  let placedEquipment = [];
+  let selectedTool = "panel";
+  let budgetRemaining = 0;
+  let hoverTile = null;
+  let lastRejection = "";
 
   const canvas = document.getElementById("game-canvas");
   const ctx = canvas ? canvas.getContext("2d") : null;
@@ -247,18 +258,159 @@
     targetCtx.restore();
   }
 
-  function drawFarmBoard(level) {
-    if (!canvas || !ctx || !level) {
-      return;
-    }
-
-    const cols = level.cols || 7;
-    const rows = level.rows || 5;
+  function getBoardMetrics(level) {
+    const cols = (level && level.cols) || 7;
+    const rows = (level && level.rows) || 5;
     const tileSize = Math.floor(Math.min(canvas.width / cols, canvas.height / rows));
     const boardW = cols * tileSize;
     const boardH = rows * tileSize;
     const offsetX = Math.floor((canvas.width - boardW) / 2);
     const offsetY = Math.floor((canvas.height - boardH) / 2);
+    return { cols, rows, tileSize, boardW, boardH, offsetX, offsetY };
+  }
+
+  function clientToTile(clientX, clientY, level) {
+    if (!canvas || !level) {
+      return null;
+    }
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const cx = (clientX - rect.left) * scaleX;
+    const cy = (clientY - rect.top) * scaleY;
+    const { cols, rows, tileSize, offsetX, offsetY } = getBoardMetrics(level);
+    const col = Math.floor((cx - offsetX) / tileSize);
+    const row = Math.floor((cy - offsetY) / tileSize);
+    if (col < 0 || col >= cols || row < 0 || row >= rows) {
+      return { col, row, outOfBounds: true };
+    }
+    return { col, row, outOfBounds: false };
+  }
+
+  function validatePlacement(col, row, tool, level) {
+    if (!level) {
+      return { ok: false, reason: "No level" };
+    }
+    const cols = level.cols || 7;
+    const rows = level.rows || 5;
+    if (col < 0 || col >= cols || row < 0 || row >= rows) {
+      return { ok: false, reason: "Out of bounds" };
+    }
+
+    const key = `${col},${row}`;
+    const treeSet = getTileSet(level.trees);
+    const rockSet = getTileSet(level.rocks);
+    const roadSet = getTileSet(level.road);
+
+    if (treeSet.has(key)) {
+      return { ok: false, reason: "Blocked: Tree" };
+    }
+    if (rockSet.has(key)) {
+      return { ok: false, reason: "Blocked: Rock" };
+    }
+    if (roadSet.has(key)) {
+      return { ok: false, reason: "Blocked: Road" };
+    }
+    if (level.powerStation && level.powerStation[0] === col && level.powerStation[1] === row) {
+      return { ok: false, reason: "Blocked: Station" };
+    }
+    if (placedEquipment.some((item) => item.col === col && item.row === row)) {
+      return { ok: false, reason: "Tile occupied" };
+    }
+
+    const cost = EQUIPMENT_COSTS[tool] || 0;
+    if (!level.isFreeBuild && budgetRemaining < cost) {
+      return { ok: false, reason: "Over budget" };
+    }
+
+    return { ok: true, reason: "" };
+  }
+
+  function drawPlacementPreview(targetCtx, col, row, tool, metrics, check) {
+    const { tileSize, offsetX, offsetY } = metrics;
+    const x = offsetX + col * tileSize;
+    const y = offsetY + row * tileSize;
+
+    targetCtx.save();
+    targetCtx.globalAlpha = 0.72;
+    if (tool === "panel") {
+      drawSolarPanel(targetCtx, x, y, tileSize);
+    } else if (tool === "battery") {
+      drawBattery(targetCtx, x, y, tileSize, 0.5);
+    }
+    targetCtx.globalAlpha = 1;
+
+    targetCtx.fillStyle = check.ok ? "rgba(59, 138, 87, 0.28)" : "rgba(196, 60, 48, 0.34)";
+    targetCtx.fillRect(x, y, tileSize, tileSize);
+    targetCtx.strokeStyle = check.ok ? "#2f7046" : "#a83226";
+    targetCtx.lineWidth = 4;
+    targetCtx.strokeRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
+
+    // Check or cross badge
+    const bx = x + tileSize - 26;
+    const by = y + 6;
+    targetCtx.fillStyle = check.ok ? "#3b8a57" : "#c43c30";
+    targetCtx.fillRect(bx, by, 20, 20);
+    targetCtx.strokeStyle = "#1f3a2e";
+    targetCtx.lineWidth = 2;
+    targetCtx.strokeRect(bx, by, 20, 20);
+
+    targetCtx.fillStyle = "#fbf5e6";
+    targetCtx.font = "bold 14px 'Courier New', monospace";
+    targetCtx.textAlign = "center";
+    targetCtx.textBaseline = "middle";
+    targetCtx.fillText(check.ok ? "✓" : "✕", bx + 10, by + 11);
+
+    if (!check.ok && check.reason) {
+      const labelW = Math.max(88, check.reason.length * 7.5 + 14);
+      const lx = Math.max(4, Math.min(canvas.width - labelW - 4, x + (tileSize - labelW) / 2));
+      const ly = y > 28 ? y - 24 : y + tileSize + 4;
+      targetCtx.fillStyle = "#1f3a2e";
+      targetCtx.fillRect(lx, ly, labelW, 20);
+      targetCtx.fillStyle = "#fbf5e6";
+      targetCtx.font = "bold 11px 'Courier New', monospace";
+      targetCtx.fillText(check.reason, lx + labelW / 2, ly + 10);
+    }
+    targetCtx.restore();
+  }
+
+  function updateBudgetUI() {
+    const budgetEl = document.getElementById("budget-display");
+    if (!budgetEl || !activeLevel) {
+      return;
+    }
+    budgetEl.textContent = activeLevel.isFreeBuild ? "∞ Free" : `$${budgetRemaining}`;
+  }
+
+  function updateStatusUI(message) {
+    const statusText = document.getElementById("status-text");
+    if (statusText) {
+      statusText.textContent = message;
+    }
+  }
+
+  function updateToolButtons() {
+    const panelBtn = document.getElementById("tool-panel");
+    const batteryBtn = document.getElementById("tool-battery");
+    if (panelBtn) {
+      const active = selectedTool === "panel";
+      panelBtn.classList.toggle("active", active);
+      panelBtn.setAttribute("aria-pressed", String(active));
+    }
+    if (batteryBtn) {
+      const active = selectedTool === "battery";
+      batteryBtn.classList.toggle("active", active);
+      batteryBtn.setAttribute("aria-pressed", String(active));
+    }
+  }
+
+  function drawFarmBoard(level) {
+    if (!canvas || !ctx || !level) {
+      return;
+    }
+
+    const metrics = getBoardMetrics(level);
+    const { cols, rows, tileSize, offsetX, offsetY } = metrics;
 
     // Background border fill
     ctx.fillStyle = "#5c8549";
@@ -320,21 +472,139 @@
       drawPowerStation(ctx, offsetX + sc * tileSize, offsetY + sr * tileSize, tileSize);
     }
 
-    // 5. Solar panels and batteries
-    if (Array.isArray(level.initialEquipment)) {
-      level.initialEquipment.forEach((item) => {
-        const x = offsetX + item.col * tileSize;
-        const y = offsetY + item.row * tileSize;
-        if (item.type === "panel") {
-          drawSolarPanel(ctx, x, y, tileSize);
-        } else if (item.type === "battery") {
-          drawBattery(ctx, x, y, tileSize, item.charge);
-        }
-      });
+    // 5. Placed solar panels and batteries
+    placedEquipment.forEach((item) => {
+      const x = offsetX + item.col * tileSize;
+      const y = offsetY + item.row * tileSize;
+      if (item.type === "panel") {
+        drawSolarPanel(ctx, x, y, tileSize);
+      } else if (item.type === "battery") {
+        drawBattery(ctx, x, y, tileSize, item.charge);
+      }
+    });
+
+    // 6. Placement preview
+    if (hoverTile && !hoverTile.outOfBounds) {
+      const check = validatePlacement(hoverTile.col, hoverTile.row, selectedTool, level);
+      drawPlacementPreview(ctx, hoverTile.col, hoverTile.row, selectedTool, metrics, check);
     }
   }
 
+  function handlePlaceAt(clientX, clientY) {
+    if (!activeLevel) {
+      return;
+    }
+    const tile = clientToTile(clientX, clientY, activeLevel);
+    if (!tile || tile.outOfBounds) {
+      lastRejection = "Out of bounds";
+      updateStatusUI(lastRejection);
+      return;
+    }
+
+    const check = validatePlacement(tile.col, tile.row, selectedTool, activeLevel);
+    if (!check.ok) {
+      lastRejection = check.reason;
+      hoverTile = tile;
+      updateStatusUI(check.reason);
+      drawFarmBoard(activeLevel);
+      return;
+    }
+
+    const cost = EQUIPMENT_COSTS[selectedTool] || 0;
+    if (!activeLevel.isFreeBuild) {
+      budgetRemaining -= cost;
+    }
+    placedEquipment.push({
+      type: selectedTool,
+      col: tile.col,
+      row: tile.row,
+      charge: selectedTool === "battery" ? 0.5 : undefined,
+    });
+    lastRejection = "";
+    updateBudgetUI();
+    updateStatusUI(`Placed ${selectedTool === "panel" ? "Solar Panel" : "Battery"} at (${tile.col}, ${tile.row})`);
+    drawFarmBoard(activeLevel);
+  }
+
+  function bindGameplayEvents() {
+    const panelBtn = document.getElementById("tool-panel");
+    const batteryBtn = document.getElementById("tool-battery");
+
+    if (panelBtn) {
+      panelBtn.addEventListener("click", () => {
+        selectedTool = "panel";
+        updateToolButtons();
+        if (activeLevel) {
+          drawFarmBoard(activeLevel);
+        }
+      });
+    }
+
+    if (batteryBtn) {
+      batteryBtn.addEventListener("click", () => {
+        selectedTool = "battery";
+        updateToolButtons();
+        if (activeLevel) {
+          drawFarmBoard(activeLevel);
+        }
+      });
+    }
+
+    if (!canvas) {
+      return;
+    }
+
+    canvas.addEventListener("mousemove", (event) => {
+      if (!activeLevel) {
+        return;
+      }
+      hoverTile = clientToTile(event.clientX, event.clientY, activeLevel);
+      if (hoverTile && !hoverTile.outOfBounds) {
+        const check = validatePlacement(hoverTile.col, hoverTile.row, selectedTool, activeLevel);
+        if (!check.ok && check.reason) {
+          updateStatusUI(check.reason);
+        } else if (!lastRejection) {
+          updateStatusUI(`${activeLevel.name} — Ready to place`);
+        }
+      }
+      drawFarmBoard(activeLevel);
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+      hoverTile = null;
+      if (activeLevel) {
+        drawFarmBoard(activeLevel);
+      }
+    });
+
+    canvas.addEventListener("click", (event) => {
+      handlePlaceAt(event.clientX, event.clientY);
+    });
+
+    canvas.addEventListener(
+      "touchstart",
+      (event) => {
+        if (!activeLevel || !event.touches.length) {
+          return;
+        }
+        event.preventDefault();
+        const touch = event.touches[0];
+        hoverTile = clientToTile(touch.clientX, touch.clientY, activeLevel);
+        handlePlaceAt(touch.clientX, touch.clientY);
+      },
+      { passive: false }
+    );
+  }
+
   function openGameplay(level) {
+    activeLevel = level;
+    placedEquipment = Array.isArray(level.initialEquipment)
+      ? level.initialEquipment.map((item) => Object.assign({}, item))
+      : [];
+    budgetRemaining = level.isFreeBuild ? Infinity : typeof level.budget === "number" ? level.budget : 500;
+    hoverTile = null;
+    lastRejection = "";
+
     const mainMenu = document.getElementById("main-menu");
     const gameplayScreen = document.getElementById("gameplay-screen");
     if (mainMenu) {
@@ -345,12 +615,11 @@
       gameplayScreen.hidden = false;
       gameplayScreen.classList.add("screen-active");
     }
-    drawFarmBoard(level);
 
-    const statusText = document.getElementById("status-text");
-    if (statusText && level) {
-      statusText.textContent = `${level.name} — ${level.cols}×${level.rows} grid`;
-    }
+    updateToolButtons();
+    updateBudgetUI();
+    updateStatusUI(`${level.name} — ${level.cols}×${level.rows} grid`);
+    drawFarmBoard(level);
   }
 
   function drawPlaceholderGrid() {
@@ -647,5 +916,6 @@
   };
 
   bindMainMenuEvents();
+  bindGameplayEvents();
   runLoadingSequence();
 })();

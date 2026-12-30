@@ -86,10 +86,19 @@
           <canvas id="game-canvas" width="768" height="480"></canvas>
         </section>
 
-        <footer class="toolbar-placeholder" aria-label="Equipment toolbar">
-          <span class="accent-chip">Solar Panel</span>
-          <span class="accent-chip">Battery</span>
-          <span class="status-text" id="status-text">Ready — 3 campaign levels loaded</span>
+        <footer class="toolbar" aria-label="Equipment toolbar">
+          <div class="tool-buttons">
+            <button id="tool-panel" class="btn btn-tool active" type="button" data-tool="panel" aria-pressed="true">
+              Solar Panel ($100)
+            </button>
+            <button id="tool-battery" class="btn btn-tool" type="button" data-tool="battery" aria-pressed="false">
+              Battery ($150)
+            </button>
+          </div>
+          <div class="toolbar-meta">
+            <span id="budget-display" class="accent-chip">$500</span>
+            <span class="status-text" id="status-text">Ready — click or tap a tile to place</span>
+          </div>
         </footer>
       </div>
     </section>
