@@ -816,7 +816,59 @@ body {
   color: var(--text-main);
 }
 
+/* How to Play Guide */
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.guide-card {
+  background-color: var(--panel-cream-alt);
+  border: var(--border-width) solid var(--border-dark);
+  box-shadow: var(--shadow-sm);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.guide-card h2 {
+  margin: 0;
+  font-size: 0.92rem;
+  text-transform: uppercase;
+}
+
+.guide-card p {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.guide-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--border-dark);
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.icon-sun { background-color: #f9dc78; }
+.icon-battery { background-color: #76c893; }
+.icon-start { background-color: #3b8a57; color: #fbf5e6; }
+.icon-wave { background-color: #6bb2d9; }
+.icon-risk { background-color: #f0a99f; }
+.icon-tools { background-color: #d9d4c7; }
+
 @media (max-width: 700px) {
+  .guide-grid {
+    grid-template-columns: 1fr;
+  }
+
   .level-cards-grid {
     grid-template-columns: 1fr;
   }

@@ -1705,9 +1705,12 @@
     }
 
     if (btnHowToPlay) {
-      btnHowToPlay.addEventListener("click", () => {
-        setMenuStatus("Place panels for sun power and batteries for backup.");
-      });
+      btnHowToPlay.addEventListener("click", showHowToPlay);
+    }
+
+    const btnHowToPlayBack = document.getElementById("btn-how-to-play-back");
+    if (btnHowToPlayBack) {
+      btnHowToPlayBack.addEventListener("click", showMainMenu);
     }
 
     if (btnBackMenu) {
@@ -1858,13 +1861,34 @@
     });
   }
 
+  function showHowToPlay() {
+    stopShiftLoop();
+    const loadingScreen = document.getElementById("loading-screen");
+    const mainMenu = document.getElementById("main-menu");
+    const gameplayScreen = document.getElementById("gameplay-screen");
+    const levelSelectScreen = document.getElementById("level-select-screen");
+    const howToPlayScreen = document.getElementById("how-to-play-screen");
+
+    if (loadingScreen) loadingScreen.hidden = true;
+    if (mainMenu) mainMenu.hidden = true;
+    if (gameplayScreen) gameplayScreen.hidden = true;
+    if (levelSelectScreen) levelSelectScreen.hidden = true;
+    if (howToPlayScreen) howToPlayScreen.hidden = false;
+  }
+
   function showMainMenu() {
     stopShiftLoop();
     const loadingScreen = document.getElementById("loading-screen");
     const mainMenu = document.getElementById("main-menu");
     const gameplayScreen = document.getElementById("gameplay-screen");
     const levelSelectScreen = document.getElementById("level-select-screen");
+    const howToPlayScreen = document.getElementById("how-to-play-screen");
     const btnContinue = document.getElementById("btn-continue");
+
+    if (howToPlayScreen) {
+      howToPlayScreen.hidden = true;
+      howToPlayScreen.classList.remove("screen-active");
+    }
 
     if (loadingScreen) {
       loadingScreen.hidden = true;
