@@ -746,8 +746,18 @@
       const campaign = window.SOLAR_FARM_LEVELS ? window.SOLAR_FARM_LEVELS.campaign : [];
       const idx = campaign.findIndex((l) => l.id === activeLevel.id);
       const nextLevel = idx >= 0 && idx + 1 < campaign.length ? campaign[idx + 1] : null;
-      nextBtn.hidden = !(isWin && nextLevel);
-      nextBtn.onclick = nextLevel ? () => openGameplay(nextLevel, true) : null;
+      if (isWin && nextLevel) {
+        nextBtn.hidden = false;
+        nextBtn.textContent = "Next Level";
+        nextBtn.onclick = () => openGameplay(nextLevel, true);
+      } else if (isWin && activeLevel.id === "evening-rush") {
+        nextBtn.hidden = false;
+        nextBtn.textContent = "Campaign Complete";
+        nextBtn.onclick = showCampaignComplete;
+      } else {
+        nextBtn.hidden = true;
+        nextBtn.onclick = null;
+      }
     }
 
     drawResultChart();
@@ -1848,6 +1858,11 @@
       });
     }
 
+    const btnCampaignMenu = document.getElementById("btn-campaign-menu");
+    if (btnCampaignMenu) {
+      btnCampaignMenu.addEventListener("click", showMainMenu);
+    }
+
     if (btnLevelSelect) {
       btnLevelSelect.addEventListener("click", showLevelSelect);
     }
@@ -2022,6 +2037,54 @@
     });
   }
 
+  function showCampaignComplete() {
+    stopShiftLoop();
+    const loadingScreen = document.getElementById("loading-screen");
+    const mainMenu = document.getElementById("main-menu");
+    const gameplayScreen = document.getElementById("gameplay-screen");
+    const levelSelectScreen = document.getElementById("level-select-screen");
+    const howToPlayScreen = document.getElementById("how-to-play-screen");
+    const campaignScreen = document.getElementById("campaign-complete-screen");
+    const gridEl = document.getElementById("campaign-summary-grid");
+
+    if (loadingScreen) loadingScreen.hidden = true;
+    if (mainMenu) mainMenu.hidden = true;
+    if (gameplayScreen) gameplayScreen.hidden = true;
+    if (levelSelectScreen) levelSelectScreen.hidden = true;
+    if (howToPlayScreen) howToPlayScreen.hidden = true;
+    if (campaignScreen) campaignScreen.hidden = false;
+
+    if (!gridEl || !window.SOLAR_FARM_LEVELS) return;
+    gridEl.innerHTML = "";
+    window.SOLAR_FARM_LEVELS.campaign.forEach((level) => {
+      const best =
+        saveData.bestScores && typeof saveData.bestScores[level.id] === "number"
+          ? saveData.bestScores[level.id]
+          : 0;
+      const card = document.createElement("article");
+      card.className = "level-card";
+
+      const title = document.createElement("h2");
+      title.className = "level-card-title";
+      title.textContent = level.name;
+
+      const scoreEl = document.createElement("div");
+      scoreEl.className = "level-card-score";
+      scoreEl.textContent = `Best Score: ${best}`;
+
+      const replayBtn = document.createElement("button");
+      replayBtn.className = "btn btn-primary";
+      replayBtn.type = "button";
+      replayBtn.textContent = "Replay";
+      replayBtn.addEventListener("click", () => openGameplay(level, true));
+
+      card.appendChild(title);
+      card.appendChild(scoreEl);
+      card.appendChild(replayBtn);
+      gridEl.appendChild(card);
+    });
+  }
+
   function showHowToPlay() {
     stopShiftLoop();
     const loadingScreen = document.getElementById("loading-screen");
@@ -2044,7 +2107,13 @@
     const gameplayScreen = document.getElementById("gameplay-screen");
     const levelSelectScreen = document.getElementById("level-select-screen");
     const howToPlayScreen = document.getElementById("how-to-play-screen");
+    const campaignScreen = document.getElementById("campaign-complete-screen");
     const btnContinue = document.getElementById("btn-continue");
+
+    if (campaignScreen) {
+      campaignScreen.hidden = true;
+      campaignScreen.classList.remove("screen-active");
+    }
 
     if (howToPlayScreen) {
       howToPlayScreen.hidden = true;

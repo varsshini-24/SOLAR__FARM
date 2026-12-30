@@ -56,6 +56,7 @@
       name: "Cloud Crossing",
       subtitle: "Store surplus energy before drifting clouds dim the grid.",
       hint: "Spread panels across rows so cloud bands never cover your whole farm at once.",
+      requiresLevelId: "first-light",
       cols: 7,
       rows: 5,
       tileSize: 96,
