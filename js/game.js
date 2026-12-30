@@ -19,6 +19,8 @@
   const SHADE_MULTIPLIER = 0.45;
   const CLOUD_MULTIPLIER = 0.5;
   const BATTERY_CAPACITY_KWH = 20;
+  const DEFAULT_SHIFT_SECONDS = 90;
+  const DEFAULT_DEMAND_KW = 16;
 
   let saveData = Object.assign({}, DEFAULT_SAVE);
   let activeLevel = null;
@@ -29,6 +31,14 @@
   let lastRejection = "";
   let sunlightFactor = 1;
   let activeClouds = [];
+  let shiftRunning = false;
+  let shiftEnded = false;
+  let shiftResult = null;
+  let timeRemaining = DEFAULT_SHIFT_SECONDS;
+  let score = 0;
+  let blackoutRisk = 0;
+  let demandKw = DEFAULT_DEMAND_KW;
+  let shiftIntervalId = null;
 
   const canvas = document.getElementById("game-canvas");
   const ctx = canvas ? canvas.getContext("2d") : null;
@@ -417,6 +427,111 @@
     el.textContent = `${total.toFixed(1)} kWh`;
   }
 
+  function formatTime(seconds) {
+    const s = Math.max(0, Math.ceil(seconds));
+    const mins = Math.floor(s / 60);
+    const secs = s % 60;
+    return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+  }
+
+  function updateShiftHUD() {
+    const timerEl = document.getElementById("hud-timer");
+    const demandEl = document.getElementById("hud-demand");
+    const scoreEl = document.getElementById("hud-score");
+    const riskEl = document.getElementById("hud-risk");
+    const startBtn = document.getElementById("btn-start-shift");
+
+    if (timerEl) {
+      timerEl.textContent = formatTime(timeRemaining);
+    }
+    if (demandEl) {
+      demandEl.textContent = `${demandKw.toFixed(1)} kW`;
+    }
+    if (scoreEl) {
+      scoreEl.textContent = String(Math.round(score));
+    }
+    if (riskEl) {
+      riskEl.textContent = `${Math.round(blackoutRisk)}%`;
+    }
+    if (startBtn) {
+      startBtn.disabled = shiftRunning || shiftEnded;
+      startBtn.textContent = shiftRunning ? "Running" : "Start";
+    }
+  }
+
+  function stopShiftLoop() {
+    if (shiftIntervalId !== null) {
+      window.clearInterval(shiftIntervalId);
+      shiftIntervalId = null;
+    }
+    shiftRunning = false;
+  }
+
+  function tickShift(dtSeconds) {
+    if (!activeLevel || !shiftRunning || shiftEnded) {
+      return;
+    }
+
+    const solarKw = calculateTotalSolarOutput(activeLevel);
+    const netKw = solarKw - demandKw;
+    const dtHours = dtSeconds / 12;
+
+    let demandMet = netKw >= 0;
+    if (netKw >= 0) {
+      updateBatteries(netKw, dtHours, activeLevel);
+    } else {
+      const drawn = updateBatteries(netKw, dtHours, activeLevel);
+      const coveredKwh = Math.max(0, -drawn);
+      const neededKwh = Math.abs(netKw) * dtHours;
+      demandMet = coveredKwh >= neededKwh - 0.01;
+    }
+
+    if (demandMet) {
+      score += 10 * dtSeconds;
+      blackoutRisk = Math.max(0, blackoutRisk - 1.5 * dtSeconds);
+    } else {
+      blackoutRisk = Math.min(100, blackoutRisk + 8 * dtSeconds);
+    }
+
+    timeRemaining = Math.max(0, timeRemaining - dtSeconds);
+
+    if (blackoutRisk >= 100) {
+      blackoutRisk = 100;
+      shiftEnded = true;
+      shiftResult = "loss";
+      stopShiftLoop();
+      updateStatusUI("Blackout! Risk reached 100%. Press Restart.");
+    } else if (timeRemaining <= 0) {
+      timeRemaining = 0;
+      shiftEnded = true;
+      shiftResult = "win";
+      stopShiftLoop();
+      updateStatusUI(`Shift complete! Final score: ${Math.round(score)}`);
+    }
+
+    updateShiftHUD();
+    updateSolarOutputUI();
+    updateBatteryStorageUI();
+    drawFarmBoard(activeLevel);
+  }
+
+  function startShift() {
+    if (!activeLevel || shiftRunning || shiftEnded) {
+      return;
+    }
+    shiftRunning = true;
+    updateStatusUI("Shift running — meet electricity demand!");
+    updateShiftHUD();
+    shiftIntervalId = window.setInterval(() => tickShift(0.5), 500);
+  }
+
+  function restartShift() {
+    if (!activeLevel) {
+      return;
+    }
+    openGameplay(activeLevel);
+  }
+
   function updateSolarOutputUI() {
     const solarEl = document.getElementById("solar-output-display");
     if (!solarEl) {
@@ -742,8 +857,18 @@
   }
 
   function bindGameplayEvents() {
+    const startBtn = document.getElementById("btn-start-shift");
+    const restartBtn = document.getElementById("btn-restart-shift");
     const panelBtn = document.getElementById("tool-panel");
     const batteryBtn = document.getElementById("tool-battery");
+
+    if (startBtn) {
+      startBtn.addEventListener("click", startShift);
+    }
+
+    if (restartBtn) {
+      restartBtn.addEventListener("click", restartShift);
+    }
 
     if (panelBtn) {
       panelBtn.addEventListener("click", () => {
@@ -812,6 +937,7 @@
   }
 
   function openGameplay(level) {
+    stopShiftLoop();
     activeLevel = level;
     placedEquipment = Array.isArray(level.initialEquipment)
       ? level.initialEquipment.map((item) => Object.assign({}, item))
@@ -819,6 +945,12 @@
     budgetRemaining = level.isFreeBuild ? Infinity : typeof level.budget === "number" ? level.budget : 500;
     hoverTile = null;
     lastRejection = "";
+    shiftEnded = false;
+    shiftResult = null;
+    timeRemaining = typeof level.duration === "number" ? level.duration : DEFAULT_SHIFT_SECONDS;
+    score = 0;
+    blackoutRisk = 0;
+    demandKw = typeof level.baseDemand === "number" ? level.baseDemand : DEFAULT_DEMAND_KW;
 
     const mainMenu = document.getElementById("main-menu");
     const gameplayScreen = document.getElementById("gameplay-screen");
@@ -835,7 +967,8 @@
     updateBudgetUI();
     updateSolarOutputUI();
     updateBatteryStorageUI();
-    updateStatusUI(`${level.name} — ${level.cols}×${level.rows} grid`);
+    updateShiftHUD();
+    updateStatusUI(`${level.name} — Press Start to begin shift`);
     drawFarmBoard(level);
   }
 
@@ -1045,6 +1178,7 @@
   }
 
   function showMainMenu() {
+    stopShiftLoop();
     const loadingScreen = document.getElementById("loading-screen");
     const mainMenu = document.getElementById("main-menu");
     const gameplayScreen = document.getElementById("gameplay-screen");
@@ -1135,6 +1269,9 @@
     isBatteryLinked: (col, row, level) => isBatteryLinked(col, row, level || activeLevel),
     getTotalStoredKwh: (level) => getTotalStoredKwh(level || activeLevel),
     updateBatteries: (netPowerKw, dtHours, level) => updateBatteries(netPowerKw, dtHours, level || activeLevel),
+    getShiftState: () => ({ shiftRunning, shiftEnded, shiftResult, timeRemaining, score, blackoutRisk, demandKw }),
+    startShift,
+    restartShift,
   };
 
   bindMainMenuEvents();

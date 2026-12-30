@@ -78,9 +78,18 @@
             <h1 class="brand-title">Solar Farm</h1>
           </div>
           <div class="header-actions">
+            <button id="btn-start-shift" class="btn btn-primary" type="button">Start</button>
+            <button id="btn-restart-shift" class="btn btn-secondary" type="button">Restart</button>
             <button id="btn-back-menu" class="btn btn-secondary" type="button">Menu</button>
           </div>
         </header>
+
+        <div class="hud-bar" aria-label="Shift HUD">
+          <div class="hud-stat"><span class="hud-label">Time</span><strong id="hud-timer">1:30</strong></div>
+          <div class="hud-stat"><span class="hud-label">Demand</span><strong id="hud-demand">16.0 kW</strong></div>
+          <div class="hud-stat"><span class="hud-label">Score</span><strong id="hud-score">0</strong></div>
+          <div class="hud-stat"><span class="hud-label">Risk</span><strong id="hud-risk">0%</strong></div>
+        </div>
 
         <section class="canvas-frame" aria-label="Solar Farm board">
           <canvas id="game-canvas" width="768" height="480"></canvas>
