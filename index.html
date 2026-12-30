@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G0295 Solar Farm</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main id="app" class="app-shell">
+    <div id="game-column" class="game-column panel">
+      <header class="game-header">
+        <div class="brand">
+          <span class="brand-badge">G0295</span>
+          <h1 class="brand-title">Solar Farm</h1>
+        </div>
+        <div class="header-actions">
+          <button id="btn-play" class="btn btn-primary" type="button">Play</button>
+          <button id="btn-free-build" class="btn btn-secondary" type="button">Free Build</button>
+        </div>
+      </header>
+
+      <section class="canvas-frame" aria-label="Solar Farm board">
+        <canvas id="game-canvas" width="768" height="480"></canvas>
+      </section>
+
+      <footer class="toolbar-placeholder" aria-label="Equipment toolbar">
+        <span class="accent-chip">Solar Panel</span>
+        <span class="accent-chip">Battery</span>
+        <span class="status-text" id="status-text">Ready — 3 campaign levels loaded</span>
+      </footer>
+    </div>
+  </main>
+
+  <script src="js/levels.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
