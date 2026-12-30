@@ -473,6 +473,9 @@
   }
 
   function formatTime(seconds) {
+    if (!Number.isFinite(seconds)) {
+      return "∞";
+    }
     const s = Math.max(0, Math.ceil(seconds));
     const mins = Math.floor(s / 60);
     const secs = s % 60;
@@ -535,14 +538,31 @@
     if (shortageEl) {
       shortageEl.hidden = !isShortage;
     }
+    if (activeLevel && activeLevel.isFreeBuild) {
+      timeRemaining = Infinity;
+      blackoutRisk = 0;
+      if (timerEl) timerEl.textContent = "∞";
+      if (riskEl) riskEl.textContent = "Off";
+      if (riskBarEl) riskBarEl.style.width = "0%";
+      if (shortageEl) shortageEl.hidden = true;
+      const restartBtn = document.getElementById("btn-restart-shift");
+      const menuBtn = document.getElementById("btn-back-menu");
+      if (restartBtn) restartBtn.textContent = "Reset Board";
+      if (menuBtn) menuBtn.textContent = "Back to Menu";
+    } else {
+      const restartBtn = document.getElementById("btn-restart-shift");
+      const menuBtn = document.getElementById("btn-back-menu");
+      if (restartBtn) restartBtn.textContent = "Restart";
+      if (menuBtn) menuBtn.textContent = "Menu";
+    }
     if (startBtn) {
-      startBtn.disabled = shiftRunning || shiftEnded;
-      startBtn.textContent = shiftRunning ? "Running" : "Start";
+      startBtn.disabled = shiftRunning || shiftEnded || Boolean(activeLevel && activeLevel.isFreeBuild);
+      startBtn.textContent = activeLevel && activeLevel.isFreeBuild ? "Practice" : shiftRunning ? "Running" : "Start";
     }
     const toolbarStartBtn = document.getElementById("toolbar-start-shift");
     if (toolbarStartBtn) {
-      toolbarStartBtn.disabled = shiftRunning || shiftEnded;
-      toolbarStartBtn.textContent = shiftRunning ? "Running" : "Start";
+      toolbarStartBtn.disabled = shiftRunning || shiftEnded || Boolean(activeLevel && activeLevel.isFreeBuild);
+      toolbarStartBtn.textContent = activeLevel && activeLevel.isFreeBuild ? "Practice" : shiftRunning ? "Running" : "Start";
     }
     updateScheduleMarker();
   }
@@ -697,6 +717,15 @@
       demandMet = coveredKwh >= neededKwh - 0.01;
     }
 
+    if (activeLevel.isFreeBuild) {
+      blackoutRisk = 0;
+      updateShiftHUD();
+      updateSolarOutputUI();
+      updateBatteryStorageUI();
+      drawFarmBoard(activeLevel);
+      return;
+    }
+
     if (demandMet) {
       score += 10 * dtSeconds;
       blackoutRisk = Math.max(0, blackoutRisk - 1.5 * dtSeconds);
@@ -739,7 +768,7 @@
   }
 
   function startShift() {
-    if (!activeLevel || shiftRunning || shiftEnded) {
+    if (!activeLevel || activeLevel.isFreeBuild || shiftRunning || shiftEnded) {
       return;
     }
     shiftRunning = true;
