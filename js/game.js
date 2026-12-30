@@ -15,6 +15,10 @@
     battery: 150,
   };
 
+  const SOLAR_BASE_KW = 10;
+  const SHADE_MULTIPLIER = 0.45;
+  const CLOUD_MULTIPLIER = 0.5;
+
   let saveData = Object.assign({}, DEFAULT_SAVE);
   let activeLevel = null;
   let placedEquipment = [];
@@ -22,6 +26,8 @@
   let budgetRemaining = 0;
   let hoverTile = null;
   let lastRejection = "";
+  let sunlightFactor = 1;
+  let activeClouds = [];
 
   const canvas = document.getElementById("game-canvas");
   const ctx = canvas ? canvas.getContext("2d") : null;
@@ -230,6 +236,71 @@
     if (fillH > 4) {
       targetCtx.fillRect(barX + 2, barY + barH - 2 - fillH, barW - 4, 4);
     }
+  }
+
+  function isTileUnderCloud(col, row) {
+    if (!Array.isArray(activeClouds) || activeClouds.length === 0) {
+      return false;
+    }
+    return activeClouds.some((cloud) => {
+      const cx = cloud.col;
+      const cy = cloud.row;
+      const w = cloud.width || 2;
+      const h = cloud.height || 1;
+      return col >= cx && col < cx + w && row >= cy && row < cy + h;
+    });
+  }
+
+  function calculatePanelOutput(col, row, level) {
+    if (!level) {
+      return 0;
+    }
+    const shadeSet = getTileSet(level.shadeTiles);
+    let factor = typeof sunlightFactor === "number" ? sunlightFactor : 1;
+    if (shadeSet.has(`${col},${row}`)) {
+      factor *= SHADE_MULTIPLIER;
+    }
+    if (isTileUnderCloud(col, row)) {
+      factor *= CLOUD_MULTIPLIER;
+    }
+    return Math.round(SOLAR_BASE_KW * factor * 10) / 10;
+  }
+
+  function calculateTotalSolarOutput(level) {
+    if (!level) {
+      return 0;
+    }
+    let total = 0;
+    placedEquipment.forEach((item) => {
+      if (item.type === "panel") {
+        total += calculatePanelOutput(item.col, item.row, level);
+      }
+    });
+    return Math.round(total * 10) / 10;
+  }
+
+  function drawPanelOutputLabel(targetCtx, x, y, s, kw) {
+    const label = `${kw.toFixed(1)} kW`;
+    const boxW = Math.max(48, label.length * 7 + 8);
+    const boxH = 16;
+    const bx = x + Math.round((s - boxW) / 2);
+    const by = y + s - boxH - 4;
+    targetCtx.fillStyle = "#1f3a2e";
+    targetCtx.fillRect(bx, by, boxW, boxH);
+    targetCtx.fillStyle = "#f9dc78";
+    targetCtx.font = "bold 10px 'Courier New', monospace";
+    targetCtx.textAlign = "center";
+    targetCtx.textBaseline = "middle";
+    targetCtx.fillText(label, bx + boxW / 2, by + boxH / 2 + 0.5);
+  }
+
+  function updateSolarOutputUI() {
+    const solarEl = document.getElementById("solar-output-display");
+    if (!solarEl) {
+      return;
+    }
+    const total = activeLevel ? calculateTotalSolarOutput(activeLevel) : 0;
+    solarEl.textContent = `${total.toFixed(1)} kW`;
   }
 
   function drawPowerLines(targetCtx, lines, tileSize, offsetX, offsetY) {
@@ -478,10 +549,26 @@
       const y = offsetY + item.row * tileSize;
       if (item.type === "panel") {
         drawSolarPanel(ctx, x, y, tileSize);
+        const kw = calculatePanelOutput(item.col, item.row, level);
+        drawPanelOutputLabel(ctx, x, y, tileSize, kw);
       } else if (item.type === "battery") {
         drawBattery(ctx, x, y, tileSize, item.charge);
       }
     });
+
+    // 5b. Moving cloud cover overlay (if any)
+    if (Array.isArray(activeClouds) && activeClouds.length > 0) {
+      ctx.save();
+      ctx.fillStyle = "rgba(40, 62, 74, 0.32)";
+      activeClouds.forEach((cloud) => {
+        const cx = offsetX + cloud.col * tileSize;
+        const cy = offsetY + cloud.row * tileSize;
+        const cw = (cloud.width || 2) * tileSize;
+        const ch = (cloud.height || 1) * tileSize;
+        ctx.fillRect(cx, cy, cw, ch);
+      });
+      ctx.restore();
+    }
 
     // 6. Placement preview
     if (hoverTile && !hoverTile.outOfBounds) {
@@ -522,6 +609,7 @@
     });
     lastRejection = "";
     updateBudgetUI();
+    updateSolarOutputUI();
     updateStatusUI(`Placed ${selectedTool === "panel" ? "Solar Panel" : "Battery"} at (${tile.col}, ${tile.row})`);
     drawFarmBoard(activeLevel);
   }
@@ -618,6 +706,7 @@
 
     updateToolButtons();
     updateBudgetUI();
+    updateSolarOutputUI();
     updateStatusUI(`${level.name} — ${level.cols}×${level.rows} grid`);
     drawFarmBoard(level);
   }
@@ -913,6 +1002,8 @@
   window.SOLAR_FARM_STATE = {
     getSaveData: () => saveData,
     storageKey: STORAGE_KEY,
+    calculatePanelOutput: (col, row, level) => calculatePanelOutput(col, row, level || activeLevel),
+    calculateTotalSolarOutput: (level) => calculateTotalSolarOutput(level || activeLevel),
   };
 
   bindMainMenuEvents();
