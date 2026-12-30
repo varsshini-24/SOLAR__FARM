@@ -29,6 +29,8 @@
   let budgetRemaining = 0;
   let hoverTile = null;
   let lastRejection = "";
+  let pendingMove = null;
+  let undoStack = [];
   let sunlightFactor = 1;
   let activeClouds = [];
   let shiftRunning = false;
@@ -993,6 +995,49 @@
     }
   }
 
+  function pushUndoSnapshot() {
+    undoStack.push({
+      equipment: placedEquipment.map((item) => Object.assign({}, item)),
+      budget: budgetRemaining,
+    });
+    updateUndoButton();
+  }
+
+  function updateUndoButton() {
+    const undoBtn = document.getElementById("btn-undo");
+    if (undoBtn) {
+      undoBtn.disabled = undoStack.length === 0 || shiftRunning;
+    }
+  }
+
+  function undoLastAction() {
+    if (shiftRunning || undoStack.length === 0 || !activeLevel) {
+      return;
+    }
+    const snap = undoStack.pop();
+    placedEquipment = snap.equipment.map((item) => Object.assign({}, item));
+    budgetRemaining = snap.budget;
+    pendingMove = null;
+    updateUndoButton();
+    updateBudgetUI();
+    updateSolarOutputUI();
+    updateBatteryStorageUI();
+    updateShiftHUD();
+    updateStatusUI("Undid last action.");
+    drawFarmBoard(activeLevel);
+  }
+
+  function cancelPendingMove() {
+    if (pendingMove === null) {
+      return;
+    }
+    pendingMove = null;
+    updateStatusUI("Move canceled.");
+    if (activeLevel) {
+      drawFarmBoard(activeLevel);
+    }
+  }
+
   function handlePlaceAt(clientX, clientY) {
     if (!activeLevel) {
       return;
@@ -1001,6 +1046,80 @@
     if (!tile || tile.outOfBounds) {
       lastRejection = "Out of bounds";
       updateStatusUI(lastRejection);
+      return;
+    }
+
+    if (selectedTool === "inspect") {
+      const unit = placedEquipment.find((i) => i.col === tile.col && i.row === tile.row);
+      if (!unit) {
+        updateStatusUI(`Empty tile (${tile.col}, ${tile.row})`);
+      } else if (unit.type === "panel") {
+        const kw = calculatePanelOutput(unit.col, unit.row, activeLevel);
+        updateStatusUI(`Panel (${tile.col}, ${tile.row}): ${kw.toFixed(1)} kW`);
+      } else {
+        const linked = isBatteryLinked(unit.col, unit.row, activeLevel);
+        const kwh = getBatteryKwh(unit);
+        updateStatusUI(`Battery (${tile.col}, ${tile.row}): ${kwh.toFixed(1)} kWh · ${linked ? "LINK" : "Unlinked"}`);
+      }
+      return;
+    }
+
+    if (selectedTool === "remove") {
+      const idx = placedEquipment.findIndex((i) => i.col === tile.col && i.row === tile.row);
+      if (idx === -1) {
+        updateStatusUI("No unit to remove here.");
+        return;
+      }
+      pushUndoSnapshot();
+      const [removed] = placedEquipment.splice(idx, 1);
+      if (!activeLevel.isFreeBuild) {
+        budgetRemaining += EQUIPMENT_COSTS[removed.type] || 0;
+      }
+      updateBudgetUI();
+      updateSolarOutputUI();
+      updateBatteryStorageUI();
+      updateShiftHUD();
+      updateStatusUI(`Removed ${removed.type === "panel" ? "Panel" : "Battery"}.`);
+      drawFarmBoard(activeLevel);
+      return;
+    }
+
+    if (selectedTool === "move") {
+      if (pendingMove === null) {
+        const idx = placedEquipment.findIndex((i) => i.col === tile.col && i.row === tile.row);
+        if (idx === -1) {
+          updateStatusUI("Select a unit to move.");
+          return;
+        }
+        pendingMove = idx;
+        updateStatusUI("Click a destination tile (Esc or same tile to cancel).");
+        drawFarmBoard(activeLevel);
+        return;
+      }
+
+      const unit = placedEquipment[pendingMove];
+      if (!unit) {
+        pendingMove = null;
+        return;
+      }
+      if (unit.col === tile.col && unit.row === tile.row) {
+        cancelPendingMove();
+        return;
+      }
+      const check = validatePlacement(tile.col, tile.row, unit.type, activeLevel);
+      if (!check.ok && check.reason !== "Over budget") {
+        updateStatusUI(check.reason);
+        return;
+      }
+      pushUndoSnapshot();
+      unit.col = tile.col;
+      unit.row = tile.row;
+      pendingMove = null;
+      updateSolarOutputUI();
+      updateBatteryStorageUI();
+      updateShiftHUD();
+      updateStatusUI(`Moved unit to (${tile.col}, ${tile.row}).`);
+      drawFarmBoard(activeLevel);
       return;
     }
 
@@ -1013,6 +1132,7 @@
       return;
     }
 
+    pushUndoSnapshot();
     const cost = EQUIPMENT_COSTS[selectedTool] || 0;
     if (!activeLevel.isFreeBuild) {
       budgetRemaining -= cost;
@@ -1036,6 +1156,17 @@
     const startBtn = document.getElementById("btn-start-shift");
     const toolbarStartBtn = document.getElementById("toolbar-start-shift");
     const restartBtn = document.getElementById("btn-restart-shift");
+    const undoBtn = document.getElementById("btn-undo");
+
+    if (undoBtn) {
+      undoBtn.addEventListener("click", undoLastAction);
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && pendingMove !== null) {
+        cancelPendingMove();
+      }
+    });
 
     if (startBtn) {
       startBtn.addEventListener("click", startShift);
@@ -1053,6 +1184,9 @@
       const btn = document.getElementById(`tool-${tool}`);
       if (btn) {
         btn.addEventListener("click", () => {
+          if (selectedTool === "move" && tool !== "move" && pendingMove !== null) {
+            pendingMove = null;
+          }
           selectedTool = tool;
           updateToolButtons();
           if (activeLevel) {
@@ -1173,6 +1307,8 @@
     budgetRemaining = level.isFreeBuild ? Infinity : typeof level.budget === "number" ? level.budget : 500;
     hoverTile = null;
     lastRejection = "";
+    pendingMove = null;
+    undoStack = [];
     shiftEnded = false;
     shiftResult = null;
     timeRemaining = typeof level.duration === "number" ? level.duration : DEFAULT_SHIFT_SECONDS;
