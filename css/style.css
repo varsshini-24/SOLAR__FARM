@@ -1,10 +1,10 @@
 :root {
   /* Core palette */
-  --bg-page: #ede3cc;
-  --panel-cream: #fbf5e6;
-  --panel-cream-alt: #f3e9d2;
-  --border-dark: #1f3a2e;
-  --shadow-color: #1f3a2e;
+  --bg-page: #e5e0ca;
+  --panel-cream: #fbf7e9;
+  --panel-cream-alt: #f3ecda;
+  --border-dark: #26372a;
+  --shadow-color: #26372a;
 
   /* Actions & accents */
   --btn-primary: #3b8a57;
@@ -20,8 +20,8 @@
   --text-light: #fbf5e6;
 
   /* Shape & depth */
-  --border-width: 3px;
-  --shadow-offset: 5px;
+  --border-width: 2px;
+  --shadow-offset: 4px;
   --shadow-sm: 3px 3px 0 var(--shadow-color);
   --shadow-md: var(--shadow-offset) var(--shadow-offset) 0 var(--shadow-color);
 
@@ -394,8 +394,8 @@ body {
 .hud-panel {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 10px;
+  margin-bottom: 10px;
 }
 
 .hud-top-row {
@@ -418,7 +418,7 @@ body {
   align-items: center;
   gap: 8px;
   padding: 4px 10px;
-  background-color: var(--accent-mustard);
+  background-color: #d7ebf5;
   border: 2px solid var(--border-dark);
   box-shadow: 2px 2px 0 var(--shadow-color);
   font-size: 1rem;
