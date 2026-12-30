@@ -5,11 +5,19 @@
     {
       id: "first-light",
       name: "First Light",
-      subtitle: "Learn to balance sunny generation and steady demand.",
+      subtitle: "Tutorial: place two sunny panels, link one battery, and ride out the 12 → 28 → 14 kW demand wave.",
+      hint: "Tutorial: Place 2 sunny panels, connect 1 battery beside a panel/line/station, then press Start.",
       cols: 7,
       rows: 5,
       tileSize: 96,
-      budget: 500,
+      duration: 45,
+      budget: 350,
+      baseDemand: 12,
+      demandSchedule: [
+        { fromSec: 0, toSec: 15, demandKw: 12 },
+        { fromSec: 15, toSec: 30, demandKw: 28 },
+        { fromSec: 30, toSec: 45, demandKw: 14 },
+      ],
       shadeTiles: [
         [0, 0],
         [1, 0],
@@ -41,12 +49,7 @@
         { from: [3, 3], to: [4, 2] },
         { from: [3, 3], to: [5, 2] },
       ],
-      initialEquipment: [
-        { type: "panel", col: 2, row: 1 },
-        { type: "panel", col: 4, row: 1 },
-        { type: "battery", col: 2, row: 2, charge: 0.72 },
-        { type: "battery", col: 4, row: 2, charge: 0.45 },
-      ],
+      initialEquipment: [],
     },
     {
       id: "cloud-crossing",

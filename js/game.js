@@ -509,10 +509,30 @@
     shiftRunning = false;
   }
 
+  function getScheduledDemand(level, elapsedSeconds) {
+    if (!level) {
+      return DEFAULT_DEMAND_KW;
+    }
+    if (Array.isArray(level.demandSchedule) && level.demandSchedule.length > 0) {
+      const seg = level.demandSchedule.find(
+        (s) => elapsedSeconds >= s.fromSec && elapsedSeconds < s.toSec
+      );
+      if (seg) {
+        return seg.demandKw;
+      }
+      return level.demandSchedule[level.demandSchedule.length - 1].demandKw;
+    }
+    return typeof level.baseDemand === "number" ? level.baseDemand : DEFAULT_DEMAND_KW;
+  }
+
   function tickShift(dtSeconds) {
     if (!activeLevel || !shiftRunning || shiftEnded) {
       return;
     }
+
+    const totalDuration = typeof activeLevel.duration === "number" ? activeLevel.duration : DEFAULT_SHIFT_SECONDS;
+    const elapsedSeconds = Math.max(0, totalDuration - timeRemaining);
+    demandKw = getScheduledDemand(activeLevel, elapsedSeconds);
 
     const solarKw = calculateTotalSolarOutput(activeLevel);
     const netKw = solarKw - demandKw;
@@ -1012,6 +1032,12 @@
     if (gameplayScreen) {
       gameplayScreen.hidden = false;
       gameplayScreen.classList.add("screen-active");
+    }
+
+    const hintEl = document.getElementById("hud-hint");
+    if (hintEl) {
+      hintEl.textContent =
+        level.hint || "Hint: Place panels on sunny grass and link batteries beside panels, lines, or the station.";
     }
 
     updateToolButtons();
