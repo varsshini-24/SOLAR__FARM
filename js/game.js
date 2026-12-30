@@ -435,23 +435,60 @@
   }
 
   function updateShiftHUD() {
+    const levelNameEl = document.getElementById("hud-level-name");
     const timerEl = document.getElementById("hud-timer");
+    const sunlightEl = document.getElementById("hud-sunlight");
+    const supplyEl = document.getElementById("hud-supply");
     const demandEl = document.getElementById("hud-demand");
     const scoreEl = document.getElementById("hud-score");
     const riskEl = document.getElementById("hud-risk");
+    const riskBarEl = document.getElementById("hud-risk-bar");
+    const batteryTextEl = document.getElementById("hud-battery-text");
+    const batteryBarEl = document.getElementById("hud-battery-bar");
+    const shortageEl = document.getElementById("hud-shortage");
     const startBtn = document.getElementById("btn-start-shift");
 
+    const supplyKw = activeLevel ? calculateTotalSolarOutput(activeLevel) : 0;
+    const storedKwh = activeLevel ? getTotalStoredKwh(activeLevel) : 0;
+    const linkedCount = activeLevel
+      ? placedEquipment.filter((i) => i.type === "battery" && isBatteryLinked(i.col, i.row, activeLevel)).length
+      : 0;
+    const capacityKwh = linkedCount * BATTERY_CAPACITY_KWH;
+    const batteryPct = capacityKwh > 0 ? Math.min(100, (storedKwh / capacityKwh) * 100) : 0;
+    const isShortage = supplyKw < demandKw && storedKwh <= 0.1;
+
+    if (levelNameEl && activeLevel) {
+      levelNameEl.textContent = activeLevel.name;
+    }
     if (timerEl) {
       timerEl.textContent = formatTime(timeRemaining);
     }
+    if (sunlightEl) {
+      sunlightEl.textContent = `${Math.round(sunlightFactor * 100)}%`;
+    }
+    if (supplyEl) {
+      supplyEl.textContent = supplyKw.toFixed(1);
+    }
     if (demandEl) {
-      demandEl.textContent = `${demandKw.toFixed(1)} kW`;
+      demandEl.textContent = demandKw.toFixed(1);
     }
     if (scoreEl) {
       scoreEl.textContent = String(Math.round(score));
     }
     if (riskEl) {
       riskEl.textContent = `${Math.round(blackoutRisk)}%`;
+    }
+    if (riskBarEl) {
+      riskBarEl.style.width = `${Math.min(100, Math.max(0, blackoutRisk))}%`;
+    }
+    if (batteryTextEl) {
+      batteryTextEl.textContent = `${storedKwh.toFixed(1)} kWh`;
+    }
+    if (batteryBarEl) {
+      batteryBarEl.style.width = `${batteryPct}%`;
+    }
+    if (shortageEl) {
+      shortageEl.hidden = !isShortage;
     }
     if (startBtn) {
       startBtn.disabled = shiftRunning || shiftEnded;
@@ -852,6 +889,7 @@
     updateBudgetUI();
     updateSolarOutputUI();
     updateBatteryStorageUI();
+    updateShiftHUD();
     updateStatusUI(`Placed ${selectedTool === "panel" ? "Solar Panel" : "Battery"} at (${tile.col}, ${tile.row})`);
     drawFarmBoard(activeLevel);
   }

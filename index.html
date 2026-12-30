@@ -84,11 +84,53 @@
           </div>
         </header>
 
-        <div class="hud-bar" aria-label="Shift HUD">
-          <div class="hud-stat"><span class="hud-label">Time</span><strong id="hud-timer">1:30</strong></div>
-          <div class="hud-stat"><span class="hud-label">Demand</span><strong id="hud-demand">16.0 kW</strong></div>
-          <div class="hud-stat"><span class="hud-label">Score</span><strong id="hud-score">0</strong></div>
-          <div class="hud-stat"><span class="hud-label">Risk</span><strong id="hud-risk">0%</strong></div>
+        <div class="hud-panel" aria-label="Shift HUD">
+          <div class="hud-top-row">
+            <h2 id="hud-level-name" class="hud-level-name">First Light</h2>
+            <div class="hud-timer-box">
+              <span class="hud-label">Time</span>
+              <strong id="hud-timer">1:30</strong>
+            </div>
+          </div>
+
+          <div class="hud-mid-row">
+            <div class="hud-stat">
+              <span class="hud-label">Sunlight</span>
+              <strong id="hud-sunlight">100%</strong>
+            </div>
+            <div class="hud-stat hud-supply-demand">
+              <span class="hud-label">Supply vs. Demand</span>
+              <strong id="hud-supply-demand"><span id="hud-supply">0.0</span> / <span id="hud-demand">16.0</span> kW</strong>
+            </div>
+            <div class="hud-stat">
+              <span class="hud-label">Score</span>
+              <strong id="hud-score">0</strong>
+            </div>
+          </div>
+
+          <div class="hud-meters-row">
+            <div class="hud-meter">
+              <div class="hud-meter-head">
+                <span class="hud-label">Battery</span>
+                <strong id="hud-battery-text">0.0 kWh</strong>
+              </div>
+              <div class="meter-track">
+                <div id="hud-battery-bar" class="meter-fill meter-battery"></div>
+              </div>
+            </div>
+            <div class="hud-meter">
+              <div class="hud-meter-head">
+                <span class="hud-label">Blackout Risk</span>
+                <strong id="hud-risk">0%</strong>
+              </div>
+              <div class="meter-track">
+                <div id="hud-risk-bar" class="meter-fill meter-risk"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="hud-shortage" class="hud-shortage" hidden>Shortage! Add solar panels or link a battery.</div>
+          <div id="hud-hint" class="hud-hint">Hint: Place panels on sunny grass and link batteries beside panels, lines, or the station.</div>
         </div>
 
         <section class="canvas-frame" aria-label="Solar Farm board">

@@ -380,22 +380,59 @@ body {
   background-color: var(--btn-secondary-hover);
 }
 
-.hud-bar {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+.hud-panel {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
   margin-bottom: 12px;
+}
+
+.hud-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hud-level-name {
+  margin: 0;
+  font-size: 1.15rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.hud-timer-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  background-color: var(--accent-mustard);
+  border: 2px solid var(--border-dark);
+  box-shadow: 2px 2px 0 var(--shadow-color);
+  font-size: 1rem;
+}
+
+.hud-mid-row {
+  display: grid;
+  grid-template-columns: 1fr 1.8fr 1fr;
+  gap: 8px;
 }
 
 .hud-stat {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   padding: 6px 8px;
   background-color: var(--panel-cream-alt);
   border: 2px solid var(--border-dark);
   box-shadow: 2px 2px 0 var(--shadow-color);
   font-size: 0.9rem;
+}
+
+.hud-supply-demand {
+  background-color: #fbf5e6;
+  font-size: 1.02rem;
 }
 
 .hud-label {
@@ -404,6 +441,68 @@ body {
   text-transform: uppercase;
   color: var(--text-muted);
   letter-spacing: 0.05em;
+}
+
+.hud-meters-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.hud-meter {
+  padding: 6px 8px;
+  background-color: var(--panel-cream-alt);
+  border: 2px solid var(--border-dark);
+  box-shadow: 2px 2px 0 var(--shadow-color);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hud-meter-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+}
+
+.meter-track {
+  height: 12px;
+  background-color: #e6dac0;
+  border: 2px solid var(--border-dark);
+}
+
+.meter-fill {
+  height: 100%;
+  width: 0%;
+  transition: width 0.18s linear;
+}
+
+.meter-battery {
+  background-color: var(--btn-primary);
+}
+
+.meter-risk {
+  background-color: #c43c30;
+}
+
+.hud-shortage {
+  padding: 6px 10px;
+  background-color: #f6d5d2;
+  border: 2px solid #8a2820;
+  color: #6b1d17;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.hud-hint {
+  padding: 6px 10px;
+  background-color: #dceef7;
+  border: 2px solid var(--border-dark);
+  color: var(--text-main);
+  font-size: 0.78rem;
+  font-weight: 700;
 }
 
 .canvas-frame {
@@ -480,8 +579,12 @@ body {
 }
 
 @media (max-width: 600px) {
-  .hud-bar {
-    grid-template-columns: repeat(2, 1fr);
+  .hud-mid-row {
+    grid-template-columns: 1fr;
+  }
+
+  .hud-meters-row {
+    grid-template-columns: 1fr;
   }
 
   .game-header {
