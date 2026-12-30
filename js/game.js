@@ -1109,8 +1109,63 @@
     );
   }
 
-  function openGameplay(level) {
+  let introTimerId = null;
+
+  function hideLevelIntro() {
+    if (introTimerId !== null) {
+      window.clearInterval(introTimerId);
+      introTimerId = null;
+    }
+    const overlay = document.getElementById("level-intro-overlay");
+    if (overlay) {
+      overlay.hidden = true;
+    }
+  }
+
+  function showLevelIntro(level) {
+    hideLevelIntro();
+    const overlay = document.getElementById("level-intro-overlay");
+    const numEl = document.getElementById("intro-level-num");
+    const nameEl = document.getElementById("intro-level-name");
+    const tipEl = document.getElementById("intro-level-tip");
+    const fillEl = document.getElementById("intro-progress-fill");
+
+    if (!overlay || !level) {
+      return;
+    }
+
+    const idx = window.SOLAR_FARM_LEVELS
+      ? window.SOLAR_FARM_LEVELS.campaign.findIndex((l) => l.id === level.id)
+      : -1;
+    if (numEl) {
+      numEl.textContent = level.isFreeBuild ? "Practice" : `Level ${idx >= 0 ? idx + 1 : 1}`;
+    }
+    if (nameEl) {
+      nameEl.textContent = level.name;
+    }
+    if (tipEl) {
+      tipEl.textContent = level.hint || level.subtitle || "Place panels and batteries to meet demand.";
+    }
+    if (fillEl) {
+      fillEl.style.width = "0%";
+    }
+
+    overlay.hidden = false;
+    let pct = 0;
+    introTimerId = window.setInterval(() => {
+      pct += 10;
+      if (fillEl) {
+        fillEl.style.width = `${Math.min(100, pct)}%`;
+      }
+      if (pct >= 100) {
+        hideLevelIntro();
+      }
+    }, 140);
+  }
+
+  function openGameplay(level, withIntro) {
     stopShiftLoop();
+    hideLevelIntro();
     activeLevel = level;
     placedEquipment = Array.isArray(level.initialEquipment)
       ? level.initialEquipment.map((item) => Object.assign({}, item))
@@ -1154,6 +1209,9 @@
     updateShiftHUD();
     updateStatusUI(`${level.name} — Press Start to begin shift`);
     drawFarmBoard(level);
+    if (withIntro) {
+      showLevelIntro(level);
+    }
   }
 
   function drawPlaceholderGrid() {
@@ -1323,7 +1381,7 @@
     if (btnPlay) {
       btnPlay.addEventListener("click", () => {
         if (window.SOLAR_FARM_LEVELS) {
-          openGameplay(window.SOLAR_FARM_LEVELS.campaign[0]);
+          openGameplay(window.SOLAR_FARM_LEVELS.campaign[0], true);
         }
       });
     }
@@ -1338,7 +1396,7 @@
           campaign.find((l) => l.id === saveData.lastLevelId) ||
           campaign.find((l) => !saveData.completedLevels.includes(l.id)) ||
           campaign[0];
-        openGameplay(target);
+        openGameplay(target, true);
       });
     }
 
@@ -1501,7 +1559,7 @@
       actionBtn.disabled = isLocked;
       actionBtn.textContent = isLocked ? "Locked" : status === "Cleared" ? "Replay" : "Play";
       if (!isLocked) {
-        actionBtn.addEventListener("click", () => openGameplay(level));
+        actionBtn.addEventListener("click", () => openGameplay(level, true));
       }
 
       card.appendChild(preview);

@@ -146,6 +146,16 @@
 
         <section class="canvas-frame" aria-label="Solar Farm board">
           <canvas id="game-canvas" width="768" height="480"></canvas>
+          <div id="level-intro-overlay" class="board-overlay" hidden>
+            <div class="modal-card panel">
+              <span id="intro-level-num" class="intro-level-num">Level 1</span>
+              <h2 id="intro-level-name" class="intro-level-name">First Light</h2>
+              <p id="intro-level-tip" class="intro-tip-box">Place two sunny panels, connect one battery, and press Start.</p>
+              <div class="thin-progress-track">
+                <div id="intro-progress-fill" class="thin-progress-fill"></div>
+              </div>
+            </div>
+          </div>
         </section>
 
         <footer class="toolbar" aria-label="Equipment toolbar">
