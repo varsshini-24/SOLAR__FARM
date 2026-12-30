@@ -221,6 +221,25 @@
               </div>
             </div>
           </div>
+          <div id="result-overlay" class="board-overlay" hidden>
+            <div class="modal-card modal-wide panel">
+              <span id="result-badge" class="intro-level-num">Shift Complete</span>
+              <h2 id="result-level-name" class="intro-level-name">First Light</h2>
+              <p id="result-message" class="intro-tip-box" hidden></p>
+              <div class="result-stats">
+                <div class="result-stat"><span class="hud-label">Score</span><strong id="result-score">0</strong></div>
+                <div class="result-stat"><span class="hud-label">Demand Met</span><strong id="result-met">0s</strong></div>
+                <div class="result-stat"><span class="hud-label">Peak Demand</span><strong id="result-peak">0 kW</strong></div>
+              </div>
+              <canvas id="result-chart" class="result-chart" width="340" height="90" aria-label="Supply versus Demand chart"></canvas>
+              <div class="modal-actions">
+                <button id="btn-result-next" class="btn btn-primary" type="button" hidden>Next Level</button>
+                <button id="btn-result-same" class="btn btn-secondary" type="button">Retry Same Layout</button>
+                <button id="btn-result-replay" class="btn btn-secondary" type="button">Replay</button>
+                <button id="btn-result-menu" class="btn btn-secondary" type="button">Main Menu</button>
+              </div>
+            </div>
+          </div>
         </section>
 
         <footer class="toolbar" aria-label="Equipment toolbar">

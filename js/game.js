@@ -43,6 +43,10 @@
   let blackoutRisk = 0;
   let demandKw = DEFAULT_DEMAND_KW;
   let shiftIntervalId = null;
+  let demandMetSeconds = 0;
+  let peakDemandKw = 0;
+  let supplyHistory = [];
+  let demandHistory = [];
 
   const canvas = document.getElementById("game-canvas");
   const ctx = canvas ? canvas.getContext("2d") : null;
@@ -661,6 +665,114 @@
     drawFarmBoard(activeLevel);
   }
 
+  function drawResultChart() {
+    const chart = document.getElementById("result-chart");
+    if (!chart) return;
+    const cctx = chart.getContext("2d");
+    const w = chart.width;
+    const h = chart.height;
+    cctx.fillStyle = "#fbf5e6";
+    cctx.fillRect(0, 0, w, h);
+
+    const maxVal = Math.max(10, ...supplyHistory, ...demandHistory);
+    const pad = 10;
+    const plotW = w - pad * 2;
+    const plotH = h - pad * 2;
+
+    const plotLine = (data, color) => {
+      if (data.length < 2) return;
+      cctx.strokeStyle = color;
+      cctx.lineWidth = 2.5;
+      cctx.beginPath();
+      data.forEach((val, i) => {
+        const x = pad + (i / (data.length - 1)) * plotW;
+        const y = h - pad - (val / maxVal) * plotH;
+        if (i === 0) cctx.moveTo(x, y);
+        else cctx.lineTo(x, y);
+      });
+      cctx.stroke();
+    };
+
+    cctx.strokeStyle = "rgba(31, 58, 46, 0.16)";
+    cctx.lineWidth = 1;
+    cctx.beginPath();
+    cctx.moveTo(pad, h / 2);
+    cctx.lineTo(w - pad, h / 2);
+    cctx.stroke();
+
+    plotLine(demandHistory, "#c43c30");
+    plotLine(supplyHistory, "#3b8a57");
+
+    cctx.font = "bold 9px 'Courier New', monospace";
+    cctx.fillStyle = "#3b8a57";
+    cctx.fillText("Supply", pad + 2, pad + 6);
+    cctx.fillStyle = "#c43c30";
+    cctx.fillText("Demand", pad + 52, pad + 6);
+  }
+
+  function showResultOverlay(outcome) {
+    const overlay = document.getElementById("result-overlay");
+    if (!overlay || !activeLevel) return;
+
+    const isWin = outcome === "win";
+    const badgeEl = document.getElementById("result-badge");
+    const nameEl = document.getElementById("result-level-name");
+    const msgEl = document.getElementById("result-message");
+    const scoreEl = document.getElementById("result-score");
+    const metEl = document.getElementById("result-met");
+    const peakEl = document.getElementById("result-peak");
+    const nextBtn = document.getElementById("btn-result-next");
+    const replayBtn = document.getElementById("btn-result-replay");
+
+    if (badgeEl) badgeEl.textContent = isWin ? "Shift Complete!" : "Blackout!";
+    if (nameEl) nameEl.textContent = activeLevel.name;
+    if (scoreEl) scoreEl.textContent = String(Math.round(score));
+    if (metEl) metEl.textContent = `${Math.round(demandMetSeconds)}s`;
+    if (peakEl) peakEl.textContent = `${peakDemandKw.toFixed(1)} kW`;
+    if (replayBtn) replayBtn.textContent = isWin ? "Replay" : "Retry";
+
+    if (msgEl) {
+      if (isWin) {
+        msgEl.hidden = true;
+      } else {
+        const solarKw = calculateTotalSolarOutput(activeLevel);
+        const gap = Math.max(0, demandKw - solarKw).toFixed(1);
+        msgEl.hidden = false;
+        msgEl.textContent = `Shortfall of ${gap} kW at peak demand. Add sunny panels or link a battery before pressing Start.`;
+      }
+    }
+
+    if (nextBtn) {
+      const campaign = window.SOLAR_FARM_LEVELS ? window.SOLAR_FARM_LEVELS.campaign : [];
+      const idx = campaign.findIndex((l) => l.id === activeLevel.id);
+      const nextLevel = idx >= 0 && idx + 1 < campaign.length ? campaign[idx + 1] : null;
+      nextBtn.hidden = !(isWin && nextLevel);
+      nextBtn.onclick = nextLevel ? () => openGameplay(nextLevel, true) : null;
+    }
+
+    drawResultChart();
+    overlay.hidden = false;
+  }
+
+  function hideResultOverlay() {
+    const overlay = document.getElementById("result-overlay");
+    if (overlay) overlay.hidden = true;
+  }
+
+  function retrySameLayout() {
+    if (!activeLevel) return;
+    const savedLayout = placedEquipment.map((i) => Object.assign({}, i));
+    const savedBudget = budgetRemaining;
+    openGameplay(activeLevel, false);
+    placedEquipment = savedLayout;
+    budgetRemaining = savedBudget;
+    updateBudgetUI();
+    updateSolarOutputUI();
+    updateBatteryStorageUI();
+    updateShiftHUD();
+    drawFarmBoard(activeLevel);
+  }
+
   function tickShift(dtSeconds) {
     if (!activeLevel || !shiftRunning || shiftPaused || shiftEnded) {
       return;
@@ -727,11 +839,17 @@
     }
 
     if (demandMet) {
+      demandMetSeconds += dtSeconds;
       score += 10 * dtSeconds;
       blackoutRisk = Math.max(0, blackoutRisk - 1.5 * dtSeconds);
     } else {
       blackoutRisk = Math.min(100, blackoutRisk + 8 * dtSeconds);
     }
+    if (demandKw > peakDemandKw) {
+      peakDemandKw = demandKw;
+    }
+    supplyHistory.push(solarKw);
+    demandHistory.push(demandKw);
 
     timeRemaining = Math.max(0, timeRemaining - dtSeconds);
 
@@ -740,7 +858,8 @@
       shiftEnded = true;
       shiftResult = "loss";
       stopShiftLoop();
-      updateStatusUI("Blackout! Risk reached 100%. Press Restart.");
+      updateStatusUI("Blackout! Risk reached 100%.");
+      showResultOverlay("loss");
     } else if (timeRemaining <= 0) {
       timeRemaining = 0;
       shiftEnded = true;
@@ -759,6 +878,7 @@
         saveProgress();
       }
       updateStatusUI(`Shift complete! Final score: ${finalScore}`);
+      showResultOverlay("win");
     }
 
     updateShiftHUD();
@@ -1264,6 +1384,13 @@
     const pauseMenuBtn = document.getElementById("btn-pause-menu");
     const undoBtn = document.getElementById("btn-undo");
 
+    const resultSameBtn = document.getElementById("btn-result-same");
+    const resultReplayBtn = document.getElementById("btn-result-replay");
+    const resultMenuBtn = document.getElementById("btn-result-menu");
+    if (resultSameBtn) resultSameBtn.addEventListener("click", retrySameLayout);
+    if (resultReplayBtn) resultReplayBtn.addEventListener("click", restartShift);
+    if (resultMenuBtn) resultMenuBtn.addEventListener("click", showMainMenu);
+
     if (pauseBtn) {
       pauseBtn.addEventListener("click", () => setPaused(!shiftPaused));
     }
@@ -1479,6 +1606,11 @@
   function openGameplay(level, withIntro) {
     stopShiftLoop();
     hideLevelIntro();
+    hideResultOverlay();
+    demandMetSeconds = 0;
+    peakDemandKw = 0;
+    supplyHistory = [];
+    demandHistory = [];
     activeLevel = level;
     placedEquipment = Array.isArray(level.initialEquipment)
       ? level.initialEquipment.map((item) => Object.assign({}, item))
