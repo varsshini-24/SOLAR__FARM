@@ -534,6 +534,38 @@
     const elapsedSeconds = Math.max(0, totalDuration - timeRemaining);
     demandKw = getScheduledDemand(activeLevel, elapsedSeconds);
 
+    // Moving cloud bands + pre-sweep warnings
+    if (Array.isArray(activeLevel.cloudSchedule) && activeLevel.cloudSchedule.length > 0) {
+      const nextClouds = [];
+      let warningMsg = "";
+      const cols = activeLevel.cols || 7;
+      activeLevel.cloudSchedule.forEach((band) => {
+        if (elapsedSeconds >= band.fromSec && elapsedSeconds <= band.toSec) {
+          const span = Math.max(1, band.toSec - band.fromSec);
+          const progress = (elapsedSeconds - band.fromSec) / span;
+          const travel = cols + band.width;
+          const col =
+            band.direction < 0
+              ? cols - progress * travel
+              : -band.width + progress * travel;
+          nextClouds.push({
+            col,
+            row: band.row,
+            width: band.width,
+            height: band.height || 1,
+          });
+        } else if (elapsedSeconds >= band.warnSec && elapsedSeconds < band.fromSec) {
+          warningMsg = `Cloud band approaching row ${band.row + 1}!`;
+        }
+      });
+      activeClouds = nextClouds;
+      if (warningMsg) {
+        updateStatusUI(warningMsg);
+      }
+    } else {
+      activeClouds = [];
+    }
+
     const solarKw = calculateTotalSolarOutput(activeLevel);
     const netKw = solarKw - demandKw;
     const dtHours = dtSeconds / 12;
