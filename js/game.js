@@ -140,19 +140,224 @@
     ctx.fillText(`Canvas ready · ${levelCount} campaign levels`, canvas.width / 2, boxY + 64);
   }
 
+  function saveProgress() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+    } catch (_err) {
+      // Ignore storage quota or privacy-mode errors
+    }
+  }
+
+  function hasSavedProgress() {
+    return (
+      (Array.isArray(saveData.completedLevels) && saveData.completedLevels.length > 0) ||
+      Boolean(saveData.lastLevelId)
+    );
+  }
+
+  function drawFarmPreview() {
+    const previewCanvas = document.getElementById("preview-canvas");
+    if (!previewCanvas) {
+      return;
+    }
+    const pctx = previewCanvas.getContext("2d");
+    pctx.imageSmoothingEnabled = false;
+
+    const tile = 32;
+    const cols = previewCanvas.width / tile;
+    const rows = previewCanvas.height / tile;
+
+    // Grass base
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        pctx.fillStyle = (r + c) % 2 === 0 ? "#82ad68" : "#77a25f";
+        pctx.fillRect(c * tile, r * tile, tile, tile);
+      }
+    }
+
+    // Horizontal road
+    for (let c = 0; c < cols; c++) {
+      pctx.fillStyle = "#b8aa8e";
+      pctx.fillRect(c * tile, 2 * tile, tile, tile);
+      pctx.fillStyle = "#9c8f73";
+      pctx.fillRect(c * tile, 2 * tile + 2, tile, 2);
+      pctx.fillRect(c * tile, 2 * tile + 28, tile, 2);
+      if (c % 2 === 0) {
+        pctx.fillStyle = "#e8dfc8";
+        pctx.fillRect(c * tile + 8, 2 * tile + 15, 16, 2);
+      }
+    }
+
+    // Trees
+    const trees = [
+      [0, 0],
+      [7, 0],
+      [0, 5],
+      [7, 5],
+    ];
+    trees.forEach(([c, r]) => {
+      const x = c * tile;
+      const y = r * tile;
+      pctx.fillStyle = "#5c4028";
+      pctx.fillRect(x + 13, y + 20, 6, 8);
+      pctx.fillStyle = "#2f5f3a";
+      pctx.fillRect(x + 6, y + 6, 20, 16);
+      pctx.fillStyle = "#417a49";
+      pctx.fillRect(x + 8, y + 4, 16, 12);
+    });
+
+    // Rock
+    pctx.fillStyle = "#6c706b";
+    pctx.fillRect(6 * tile + 8, 4 * tile + 12, 16, 12);
+    pctx.fillStyle = "#8e938d";
+    pctx.fillRect(6 * tile + 10, 4 * tile + 10, 12, 8);
+
+    // Solar Panels
+    const panels = [
+      [2, 1],
+      [3, 1],
+      [2, 3],
+      [3, 3],
+    ];
+    panels.forEach(([c, r]) => {
+      const x = c * tile;
+      const y = r * tile;
+      pctx.fillStyle = "#1f3a2e";
+      pctx.fillRect(x + 4, y + 6, 24, 20);
+      pctx.fillStyle = "#3f7ca6";
+      pctx.fillRect(x + 6, y + 8, 20, 16);
+      pctx.fillStyle = "#6bb2d9";
+      pctx.fillRect(x + 6, y + 8, 9, 7);
+      pctx.fillStyle = "#1f3a2e";
+      pctx.fillRect(x + 15, y + 8, 2, 16);
+      pctx.fillRect(x + 6, y + 15, 20, 2);
+    });
+
+    // Batteries
+    const batteries = [
+      [4, 3],
+      [5, 3],
+    ];
+    batteries.forEach(([c, r]) => {
+      const x = c * tile;
+      const y = r * tile;
+      pctx.fillStyle = "#1f3a2e";
+      pctx.fillRect(x + 7, y + 6, 18, 22);
+      pctx.fillRect(x + 12, y + 3, 8, 3);
+      pctx.fillStyle = "#3b8a57";
+      pctx.fillRect(x + 9, y + 9, 14, 16);
+      pctx.fillStyle = "#76c893";
+      pctx.fillRect(x + 11, y + 11, 10, 5);
+    });
+
+    // Power Station
+    const sx = 5 * tile;
+    const sy = 1 * tile;
+    pctx.fillStyle = "#1f3a2e";
+    pctx.fillRect(sx + 2, sy + 4, 28, 24);
+    pctx.fillStyle = "#fbf5e6";
+    pctx.fillRect(sx + 4, sy + 6, 24, 20);
+    pctx.fillStyle = "#e2b13c";
+    pctx.fillRect(sx + 6, sy + 8, 20, 8);
+    pctx.fillStyle = "#1f3a2e";
+    pctx.fillRect(sx + 12, sy + 18, 8, 8);
+  }
+
+  function updateSoundButton() {
+    const btn = document.getElementById("btn-sound-toggle");
+    if (!btn) {
+      return;
+    }
+    const enabled = saveData.soundEnabled !== false;
+    btn.setAttribute("aria-pressed", String(enabled));
+    btn.textContent = enabled ? "Sound: On" : "Sound: Off";
+  }
+
+  function setMenuStatus(message) {
+    const el = document.getElementById("menu-status");
+    if (el) {
+      el.textContent = message;
+    }
+  }
+
+  function bindMainMenuEvents() {
+    const btnContinue = document.getElementById("btn-continue");
+    const btnPlay = document.getElementById("btn-play");
+    const btnLevelSelect = document.getElementById("btn-level-select");
+    const btnFreeBuild = document.getElementById("btn-free-build");
+    const btnHowToPlay = document.getElementById("btn-how-to-play");
+    const btnSound = document.getElementById("btn-sound-toggle");
+    const btnBackMenu = document.getElementById("btn-back-menu");
+
+    if (btnSound) {
+      btnSound.addEventListener("click", () => {
+        saveData.soundEnabled = saveData.soundEnabled === false;
+        saveProgress();
+        updateSoundButton();
+        setMenuStatus(saveData.soundEnabled ? "Sound enabled." : "Sound muted.");
+      });
+    }
+
+    if (btnPlay) {
+      btnPlay.addEventListener("click", () => {
+        setMenuStatus("Starting campaign...");
+      });
+    }
+
+    if (btnContinue) {
+      btnContinue.addEventListener("click", () => {
+        setMenuStatus("Resuming saved progress...");
+      });
+    }
+
+    if (btnLevelSelect) {
+      btnLevelSelect.addEventListener("click", () => {
+        setMenuStatus("Level Select coming next.");
+      });
+    }
+
+    if (btnFreeBuild) {
+      btnFreeBuild.addEventListener("click", () => {
+        setMenuStatus("Free Build uses First Light.");
+      });
+    }
+
+    if (btnHowToPlay) {
+      btnHowToPlay.addEventListener("click", () => {
+        setMenuStatus("Place panels for sun power and batteries for backup.");
+      });
+    }
+
+    if (btnBackMenu) {
+      btnBackMenu.addEventListener("click", showMainMenu);
+    }
+  }
+
   function showMainMenu() {
     const loadingScreen = document.getElementById("loading-screen");
     const mainMenu = document.getElementById("main-menu");
+    const gameplayScreen = document.getElementById("gameplay-screen");
+    const btnContinue = document.getElementById("btn-continue");
 
     if (loadingScreen) {
       loadingScreen.hidden = true;
       loadingScreen.classList.remove("screen-active");
+    }
+    if (gameplayScreen) {
+      gameplayScreen.hidden = true;
+      gameplayScreen.classList.remove("screen-active");
     }
     if (mainMenu) {
       mainMenu.hidden = false;
       mainMenu.classList.add("screen-active");
     }
 
+    if (btnContinue) {
+      btnContinue.hidden = !hasSavedProgress();
+    }
+
+    updateSoundButton();
+    drawFarmPreview();
     drawPlaceholderGrid();
 
     const statusText = document.getElementById("status-text");
@@ -216,5 +421,6 @@
     storageKey: STORAGE_KEY,
   };
 
+  bindMainMenuEvents();
   runLoadingSequence();
 })();

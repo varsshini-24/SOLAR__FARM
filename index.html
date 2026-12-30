@@ -24,8 +24,53 @@
       </div>
     </section>
 
-    <!-- Main Menu Placeholder (expanded in next phase) -->
+    <!-- Main Menu -->
     <section id="main-menu" class="screen" aria-label="Main Menu" hidden>
+      <div class="menu-shell panel">
+        <div class="menu-left">
+          <div class="menu-brand">
+            <span class="brand-badge">G0295</span>
+            <h1 class="menu-title">Solar Farm</h1>
+          </div>
+          <p class="menu-tagline">Place solar panels and batteries to meet changing demand.</p>
+
+          <nav class="menu-nav" aria-label="Main menu actions">
+            <button id="btn-play" class="btn btn-primary menu-btn" type="button">Play</button>
+            <button id="btn-continue" class="btn btn-primary menu-btn" type="button" hidden>Continue</button>
+            <button id="btn-level-select" class="btn btn-secondary menu-btn" type="button">Level Select</button>
+            <button id="btn-free-build" class="btn btn-secondary menu-btn" type="button">Free Build</button>
+            <button id="btn-how-to-play" class="btn btn-secondary menu-btn" type="button">How to Play</button>
+            <button id="btn-sound-toggle" class="btn btn-toggle menu-btn" type="button" aria-pressed="true">Sound: On</button>
+          </nav>
+
+          <p id="menu-status" class="menu-status" aria-live="polite"></p>
+        </div>
+
+        <div class="menu-right">
+          <div class="preview-header">Farm Preview</div>
+          <div class="preview-frame">
+            <canvas id="preview-canvas" width="256" height="192" aria-label="Pixel-art solar farm preview"></canvas>
+          </div>
+          <div class="equipment-legend" aria-label="Equipment legend">
+            <div class="legend-item">
+              <span class="legend-swatch swatch-panel" aria-hidden="true"></span>
+              <span>Solar Panel</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-swatch swatch-battery" aria-hidden="true"></span>
+              <span>Battery</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-swatch swatch-station" aria-hidden="true"></span>
+              <span>Power Station</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Hidden Gameplay Column Host (used in later phases) -->
+    <section id="gameplay-screen" class="screen" aria-label="Gameplay" hidden>
       <div id="game-column" class="game-column panel">
         <header class="game-header">
           <div class="brand">
@@ -33,8 +78,7 @@
             <h1 class="brand-title">Solar Farm</h1>
           </div>
           <div class="header-actions">
-            <button id="btn-play" class="btn btn-primary" type="button">Play</button>
-            <button id="btn-free-build" class="btn btn-secondary" type="button">Free Build</button>
+            <button id="btn-back-menu" class="btn btn-secondary" type="button">Menu</button>
           </div>
         </header>
 
