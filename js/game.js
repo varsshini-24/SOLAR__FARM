@@ -868,6 +868,7 @@
       shiftEnded = true;
       shiftResult = "loss";
       stopShiftLoop();
+      playSfx("loss");
       updateStatusUI("Blackout! Risk reached 100%.");
       showResultOverlay("loss");
     } else if (timeRemaining <= 0) {
@@ -875,6 +876,7 @@
       shiftEnded = true;
       shiftResult = "win";
       stopShiftLoop();
+      playSfx("win");
       const finalScore = Math.round(score);
       if (!activeLevel.isFreeBuild) {
         if (!saveData.completedLevels.includes(activeLevel.id)) {
@@ -1359,6 +1361,7 @@
     if (!check.ok) {
       lastRejection = check.reason;
       hoverTile = tile;
+      playSfx("blocked");
       updateStatusUI(check.reason);
       drawFarmBoard(activeLevel);
       return;
@@ -1376,6 +1379,7 @@
       charge: selectedTool === "battery" ? 0.5 : undefined,
     });
     lastRejection = "";
+    playSfx("place");
     updateBudgetUI();
     updateSolarOutputUI();
     updateBatteryStorageUI();
@@ -2098,6 +2102,66 @@
     if (gameplayScreen) gameplayScreen.hidden = true;
     if (levelSelectScreen) levelSelectScreen.hidden = true;
     if (howToPlayScreen) howToPlayScreen.hidden = false;
+  }
+
+  let audioCtx = null;
+
+  function playSfx(type) {
+    if (saveData.soundEnabled === false) {
+      return;
+    }
+    try {
+      const AudioCtor = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtor) return;
+      if (!audioCtx) {
+        audioCtx = new AudioCtor();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === "place") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(760, now + 0.08);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      } else if (type === "blocked") {
+        osc.type = "square";
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.linearRampToValueAtTime(130, now + 0.1);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      } else if (type === "win") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.setValueAtTime(554, now + 0.09);
+        osc.frequency.setValueAtTime(659, now + 0.18);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        osc.start(now);
+        osc.stop(now + 0.35);
+      } else if (type === "loss") {
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.linearRampToValueAtTime(110, now + 0.28);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.start(now);
+        osc.stop(now + 0.31);
+      }
+    } catch (_err) {
+      // Ignore audio errors when blocked by browser autoplay policy
+    }
   }
 
   function showMainMenu() {

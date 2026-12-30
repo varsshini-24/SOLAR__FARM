@@ -906,7 +906,20 @@ body {
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
 @media (max-width: 600px) {
+  .btn {
+    min-height: 40px;
+  }
+
   .hud-mid-row {
     grid-template-columns: 1fr;
   }
@@ -918,6 +931,26 @@ body {
   .game-header {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .header-actions {
+    width: 100%;
+  }
+
+  .header-actions .btn {
+    flex: 1 1 auto;
+    font-size: 0.74rem;
+    padding: 8px 10px;
+  }
+
+  .tool-buttons {
+    width: 100%;
+  }
+
+  .tool-buttons .btn {
+    flex: 1 1 calc(33% - 6px);
+    font-size: 0.72rem;
+    padding: 8px 6px;
   }
 
   .status-text {
