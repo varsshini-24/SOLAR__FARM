@@ -525,6 +525,22 @@
     return typeof level.baseDemand === "number" ? level.baseDemand : DEFAULT_DEMAND_KW;
   }
 
+  function getScheduledSunlight(level, elapsedSeconds) {
+    if (!level) {
+      return 1;
+    }
+    if (Array.isArray(level.sunlightSchedule) && level.sunlightSchedule.length > 0) {
+      const seg = level.sunlightSchedule.find(
+        (s) => elapsedSeconds >= s.fromSec && elapsedSeconds < s.toSec
+      );
+      if (seg) {
+        return seg.factor;
+      }
+      return level.sunlightSchedule[level.sunlightSchedule.length - 1].factor;
+    }
+    return 1;
+  }
+
   function tickShift(dtSeconds) {
     if (!activeLevel || !shiftRunning || shiftEnded) {
       return;
@@ -533,6 +549,7 @@
     const totalDuration = typeof activeLevel.duration === "number" ? activeLevel.duration : DEFAULT_SHIFT_SECONDS;
     const elapsedSeconds = Math.max(0, totalDuration - timeRemaining);
     demandKw = getScheduledDemand(activeLevel, elapsedSeconds);
+    sunlightFactor = getScheduledSunlight(activeLevel, elapsedSeconds);
 
     // Moving cloud bands + pre-sweep warnings
     if (Array.isArray(activeLevel.cloudSchedule) && activeLevel.cloudSchedule.length > 0) {
@@ -600,6 +617,11 @@
       shiftEnded = true;
       shiftResult = "win";
       stopShiftLoop();
+      if (!activeLevel.isFreeBuild && !saveData.completedLevels.includes(activeLevel.id)) {
+        saveData.completedLevels.push(activeLevel.id);
+      }
+      saveData.lastLevelId = activeLevel.id;
+      saveProgress();
       updateStatusUI(`Shift complete! Final score: ${Math.round(score)}`);
     }
 

@@ -105,10 +105,57 @@
     {
       id: "evening-rush",
       name: "Evening Rush",
-      subtitle: "Carry stored power through peak dusk demand.",
+      subtitle: "Carry stored power through fading sunlight and two peak demand surges.",
+      hint: "Charge batteries during the bright opening surplus to survive both evening demand peaks.",
+      requiresLevelId: "cloud-crossing",
       cols: 7,
       rows: 5,
       tileSize: 96,
+      duration: 60,
+      budget: 850,
+      baseDemand: 14,
+      demandSchedule: [
+        { fromSec: 0, toSec: 18, demandKw: 14 },
+        { fromSec: 18, toSec: 30, demandKw: 36 },
+        { fromSec: 30, toSec: 42, demandKw: 20 },
+        { fromSec: 42, toSec: 54, demandKw: 34 },
+        { fromSec: 54, toSec: 60, demandKw: 16 },
+      ],
+      sunlightSchedule: [
+        { fromSec: 0, toSec: 20, factor: 1.0 },
+        { fromSec: 20, toSec: 38, factor: 0.72 },
+        { fromSec: 38, toSec: 52, factor: 0.42 },
+        { fromSec: 52, toSec: 60, factor: 0.2 },
+      ],
+      shadeTiles: [
+        [0, 0],
+        [0, 1],
+      ],
+      trees: [
+        [0, 0],
+        [6, 0],
+        [0, 4],
+      ],
+      rocks: [
+        [6, 4],
+      ],
+      road: [
+        [0, 3],
+        [1, 3],
+        [2, 3],
+        [3, 3],
+        [4, 3],
+        [5, 3],
+        [6, 3],
+      ],
+      powerStation: [3, 4],
+      powerLines: [
+        { from: [3, 4], to: [3, 3] },
+        { from: [3, 3], to: [2, 2] },
+        { from: [3, 3], to: [4, 2] },
+        { from: [3, 3], to: [5, 2] },
+      ],
+      initialEquipment: [],
     },
   ];
 
