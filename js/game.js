@@ -10,6 +10,8 @@
     soundEnabled: true,
   };
 
+  const UI_FONT = "'Trebuchet MS', Arial, sans-serif";
+
   const EQUIPMENT_COSTS = {
     panel: 100,
     battery: 150,
@@ -348,7 +350,7 @@
     targetCtx.fillStyle = "#1f3a2e";
     targetCtx.fillRect(bx, by, boxW, boxH);
     targetCtx.fillStyle = "#f9dc78";
-    targetCtx.font = "bold 10px 'Courier New', monospace";
+    targetCtx.font = "bold 10px 'Trebuchet MS', Arial, sans-serif";
     targetCtx.textAlign = "center";
     targetCtx.textBaseline = "middle";
     targetCtx.fillText(label, bx + boxW / 2, by + boxH / 2 + 0.5);
@@ -447,7 +449,7 @@
       targetCtx.lineWidth = 1.5;
       targetCtx.strokeRect(lx, ly, lw, lh);
       targetCtx.fillStyle = "#fbf5e6";
-      targetCtx.font = "bold 9px 'Courier New', monospace";
+      targetCtx.font = "bold 9px 'Trebuchet MS', Arial, sans-serif";
       targetCtx.textAlign = "center";
       targetCtx.textBaseline = "middle";
       targetCtx.fillText("LINK", lx + lw / 2, ly + lh / 2 + 0.5);
@@ -461,7 +463,7 @@
     targetCtx.fillStyle = "#1f3a2e";
     targetCtx.fillRect(bx, by, bw, bh);
     targetCtx.fillStyle = "#76c893";
-    targetCtx.font = "bold 9.5px 'Courier New', monospace";
+    targetCtx.font = "bold 9.5px 'Trebuchet MS', Arial, sans-serif";
     targetCtx.textAlign = "center";
     targetCtx.textBaseline = "middle";
     targetCtx.fillText(label, bx + bw / 2, by + bh / 2 + 0.5);
@@ -703,7 +705,7 @@
     plotLine(demandHistory, "#c43c30");
     plotLine(supplyHistory, "#3b8a57");
 
-    cctx.font = "bold 9px 'Courier New', monospace";
+    cctx.font = "bold 9px 'Trebuchet MS', Arial, sans-serif";
     cctx.fillStyle = "#3b8a57";
     cctx.fillText("Supply", pad + 2, pad + 6);
     cctx.fillStyle = "#c43c30";
@@ -1049,7 +1051,7 @@
     targetCtx.strokeRect(bx, by, 20, 20);
 
     targetCtx.fillStyle = "#fbf5e6";
-    targetCtx.font = "bold 14px 'Courier New', monospace";
+    targetCtx.font = "bold 14px 'Trebuchet MS', Arial, sans-serif";
     targetCtx.textAlign = "center";
     targetCtx.textBaseline = "middle";
     targetCtx.fillText(check.ok ? "✓" : "✕", bx + 10, by + 11);
@@ -1061,7 +1063,7 @@
       targetCtx.fillStyle = "#1f3a2e";
       targetCtx.fillRect(lx, ly, labelW, 20);
       targetCtx.fillStyle = "#fbf5e6";
-      targetCtx.font = "bold 11px 'Courier New', monospace";
+      targetCtx.font = "bold 11px 'Trebuchet MS', Arial, sans-serif";
       targetCtx.fillText(check.reason, lx + labelW / 2, ly + 10);
     }
     targetCtx.restore();

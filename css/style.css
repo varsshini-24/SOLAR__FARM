@@ -27,6 +27,9 @@
 
   /* Layout */
   --game-column-max: 800px;
+
+  /* Typography */
+  --font-ui: "Trebuchet MS", Arial, sans-serif;
 }
 
 *,
@@ -42,7 +45,15 @@ body {
   min-height: 100%;
   background-color: var(--bg-page);
   color: var(--text-main);
-  font-family: "Courier New", Courier, monospace;
+  font-family: var(--font-ui);
+  font-size: 15px;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
 }
 
 body {
@@ -344,7 +355,7 @@ body {
   box-shadow: var(--shadow-sm);
   padding: 8px 14px;
   font-family: inherit;
-  font-size: 0.85rem;
+  font-size: 15px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -396,7 +407,8 @@ body {
 
 .hud-level-name {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 18px;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -432,7 +444,14 @@ body {
 
 .hud-supply-demand {
   background-color: #fbf5e6;
-  font-size: 1.02rem;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+#hud-supply-demand {
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.1;
 }
 
 .hud-label {
@@ -804,7 +823,8 @@ body {
 
 .level-card-title {
   margin: 0;
-  font-size: 0.98rem;
+  font-size: 18px;
+  font-weight: 700;
   text-transform: uppercase;
 }
 
