@@ -8,28 +8,47 @@
 </head>
 <body>
   <main id="app" class="app-shell">
-    <div id="game-column" class="game-column panel">
-      <header class="game-header">
-        <div class="brand">
-          <span class="brand-badge">G0295</span>
-          <h1 class="brand-title">Solar Farm</h1>
+    <!-- Loading Screen -->
+    <section id="loading-screen" class="screen screen-active" aria-label="Loading Solar Farm">
+      <div class="loading-card panel">
+        <canvas id="sunrise-canvas" class="sunrise-canvas" width="96" height="64" aria-hidden="true"></canvas>
+        <h1 class="loading-title">Solar Farm</h1>
+        <p id="loading-label" class="loading-label">Loading farm…</p>
+        <div class="battery-bar" role="progressbar" aria-label="Loading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="battery-body">
+            <div id="loading-fill" class="battery-fill"></div>
+          </div>
+          <div class="battery-cap" aria-hidden="true"></div>
         </div>
-        <div class="header-actions">
-          <button id="btn-play" class="btn btn-primary" type="button">Play</button>
-          <button id="btn-free-build" class="btn btn-secondary" type="button">Free Build</button>
-        </div>
-      </header>
+        <span id="loading-percent" class="loading-percent">0%</span>
+      </div>
+    </section>
 
-      <section class="canvas-frame" aria-label="Solar Farm board">
-        <canvas id="game-canvas" width="768" height="480"></canvas>
-      </section>
+    <!-- Main Menu Placeholder (expanded in next phase) -->
+    <section id="main-menu" class="screen" aria-label="Main Menu" hidden>
+      <div id="game-column" class="game-column panel">
+        <header class="game-header">
+          <div class="brand">
+            <span class="brand-badge">G0295</span>
+            <h1 class="brand-title">Solar Farm</h1>
+          </div>
+          <div class="header-actions">
+            <button id="btn-play" class="btn btn-primary" type="button">Play</button>
+            <button id="btn-free-build" class="btn btn-secondary" type="button">Free Build</button>
+          </div>
+        </header>
 
-      <footer class="toolbar-placeholder" aria-label="Equipment toolbar">
-        <span class="accent-chip">Solar Panel</span>
-        <span class="accent-chip">Battery</span>
-        <span class="status-text" id="status-text">Ready — 3 campaign levels loaded</span>
-      </footer>
-    </div>
+        <section class="canvas-frame" aria-label="Solar Farm board">
+          <canvas id="game-canvas" width="768" height="480"></canvas>
+        </section>
+
+        <footer class="toolbar-placeholder" aria-label="Equipment toolbar">
+          <span class="accent-chip">Solar Panel</span>
+          <span class="accent-chip">Battery</span>
+          <span class="status-text" id="status-text">Ready — 3 campaign levels loaded</span>
+        </footer>
+      </div>
+    </section>
   </main>
 
   <script src="js/levels.js"></script>
