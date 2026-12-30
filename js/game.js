@@ -2091,10 +2091,10 @@
     const barEl = document.querySelector(".battery-bar");
 
     const steps = [
-      { progress: 25, label: "Loading farm…", action: () => {} },
+      { progress: 25, label: "Loading farm…", action: () => { } },
       { progress: 55, label: "Loading farm…", action: () => { saveData = loadSavedData(); } },
       { progress: 85, label: "Loading farm…", action: () => { drawPlaceholderGrid(); } },
-      { progress: 100, label: "Loading farm…", action: () => {} },
+      { progress: 100, label: "Loading farm…", action: () => { } },
     ];
 
     let index = 0;
