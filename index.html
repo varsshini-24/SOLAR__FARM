@@ -140,10 +140,22 @@
         <footer class="toolbar" aria-label="Equipment toolbar">
           <div class="tool-buttons">
             <button id="tool-panel" class="btn btn-tool active" type="button" data-tool="panel" aria-pressed="true">
-              Solar Panel ($100)
+              Panel (<span id="count-panel">0</span>)
             </button>
             <button id="tool-battery" class="btn btn-tool" type="button" data-tool="battery" aria-pressed="false">
-              Battery ($150)
+              Battery (<span id="count-battery">0</span>)
+            </button>
+            <button id="tool-move" class="btn btn-tool" type="button" data-tool="move" aria-pressed="false">
+              Move
+            </button>
+            <button id="tool-remove" class="btn btn-tool" type="button" data-tool="remove" aria-pressed="false">
+              Remove
+            </button>
+            <button id="tool-inspect" class="btn btn-tool" type="button" data-tool="inspect" aria-pressed="false">
+              Inspect
+            </button>
+            <button id="toolbar-start-shift" class="btn btn-primary" type="button">
+              Start
             </button>
           </div>
           <div class="toolbar-meta">

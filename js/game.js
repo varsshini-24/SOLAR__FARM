@@ -494,6 +494,11 @@
       startBtn.disabled = shiftRunning || shiftEnded;
       startBtn.textContent = shiftRunning ? "Running" : "Start";
     }
+    const toolbarStartBtn = document.getElementById("toolbar-start-shift");
+    if (toolbarStartBtn) {
+      toolbarStartBtn.disabled = shiftRunning || shiftEnded;
+      toolbarStartBtn.textContent = shiftRunning ? "Running" : "Start";
+    }
   }
 
   function stopShiftLoop() {
@@ -722,10 +727,24 @@
 
   function updateBudgetUI() {
     const budgetEl = document.getElementById("budget-display");
-    if (!budgetEl || !activeLevel) {
+    const countPanelEl = document.getElementById("count-panel");
+    const countBatteryEl = document.getElementById("count-battery");
+    if (!activeLevel) {
       return;
     }
-    budgetEl.textContent = activeLevel.isFreeBuild ? "∞ Free" : `$${budgetRemaining}`;
+    if (budgetEl) {
+      budgetEl.textContent = activeLevel.isFreeBuild ? "∞ Free" : `$${budgetRemaining}`;
+    }
+    if (countPanelEl) {
+      countPanelEl.textContent = activeLevel.isFreeBuild
+        ? "∞"
+        : String(Math.floor(budgetRemaining / EQUIPMENT_COSTS.panel));
+    }
+    if (countBatteryEl) {
+      countBatteryEl.textContent = activeLevel.isFreeBuild
+        ? "∞"
+        : String(Math.floor(budgetRemaining / EQUIPMENT_COSTS.battery));
+    }
   }
 
   function updateStatusUI(message) {
@@ -736,18 +755,15 @@
   }
 
   function updateToolButtons() {
-    const panelBtn = document.getElementById("tool-panel");
-    const batteryBtn = document.getElementById("tool-battery");
-    if (panelBtn) {
-      const active = selectedTool === "panel";
-      panelBtn.classList.toggle("active", active);
-      panelBtn.setAttribute("aria-pressed", String(active));
-    }
-    if (batteryBtn) {
-      const active = selectedTool === "battery";
-      batteryBtn.classList.toggle("active", active);
-      batteryBtn.setAttribute("aria-pressed", String(active));
-    }
+    const tools = ["panel", "battery", "move", "remove", "inspect"];
+    tools.forEach((tool) => {
+      const btn = document.getElementById(`tool-${tool}`);
+      if (btn) {
+        const active = selectedTool === tool;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      }
+    });
   }
 
   function drawFarmBoard(level) {
@@ -896,37 +912,34 @@
 
   function bindGameplayEvents() {
     const startBtn = document.getElementById("btn-start-shift");
+    const toolbarStartBtn = document.getElementById("toolbar-start-shift");
     const restartBtn = document.getElementById("btn-restart-shift");
-    const panelBtn = document.getElementById("tool-panel");
-    const batteryBtn = document.getElementById("tool-battery");
 
     if (startBtn) {
       startBtn.addEventListener("click", startShift);
+    }
+
+    if (toolbarStartBtn) {
+      toolbarStartBtn.addEventListener("click", startShift);
     }
 
     if (restartBtn) {
       restartBtn.addEventListener("click", restartShift);
     }
 
-    if (panelBtn) {
-      panelBtn.addEventListener("click", () => {
-        selectedTool = "panel";
-        updateToolButtons();
-        if (activeLevel) {
-          drawFarmBoard(activeLevel);
-        }
-      });
-    }
-
-    if (batteryBtn) {
-      batteryBtn.addEventListener("click", () => {
-        selectedTool = "battery";
-        updateToolButtons();
-        if (activeLevel) {
-          drawFarmBoard(activeLevel);
-        }
-      });
-    }
+    ["panel", "battery", "move", "remove", "inspect"].forEach((tool) => {
+      const btn = document.getElementById(`tool-${tool}`);
+      if (btn) {
+        btn.addEventListener("click", () => {
+          selectedTool = tool;
+          updateToolButtons();
+          if (activeLevel) {
+            updateStatusUI(`Tool: ${tool.charAt(0).toUpperCase() + tool.slice(1)}`);
+            drawFarmBoard(activeLevel);
+          }
+        });
+      }
+    });
 
     if (!canvas) {
       return;

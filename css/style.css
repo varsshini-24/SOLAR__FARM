@@ -547,8 +547,11 @@ body {
 
 .btn-tool.active,
 .btn-tool[aria-pressed="true"] {
-  background-color: var(--accent-mustard);
-  color: var(--text-main);
+  background-color: #1e4260;
+  color: var(--text-light);
+  border-color: var(--accent-mustard);
+  outline: 2px solid var(--accent-mustard);
+  outline-offset: -4px;
 }
 
 .toolbar-meta {
