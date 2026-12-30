@@ -18,6 +18,7 @@
   const SOLAR_BASE_KW = 10;
   const SHADE_MULTIPLIER = 0.45;
   const CLOUD_MULTIPLIER = 0.5;
+  const BATTERY_CAPACITY_KWH = 20;
 
   let saveData = Object.assign({}, DEFAULT_SAVE);
   let activeLevel = null;
@@ -294,6 +295,128 @@
     targetCtx.fillText(label, bx + boxW / 2, by + boxH / 2 + 0.5);
   }
 
+  function getPowerLineTileSet(level) {
+    const set = new Set();
+    if (!level || !Array.isArray(level.powerLines)) {
+      return set;
+    }
+    level.powerLines.forEach(({ from, to }) => {
+      if (from) {
+        set.add(`${from[0]},${from[1]}`);
+      }
+      if (to) {
+        set.add(`${to[0]},${to[1]}`);
+      }
+    });
+    return set;
+  }
+
+  function isBatteryLinked(col, row, level) {
+    if (!level) {
+      return false;
+    }
+    const lineSet = getPowerLineTileSet(level);
+    const dirs = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ];
+    return dirs.some(([dc, dr]) => {
+      const nc = col + dc;
+      const nr = row + dr;
+      if (level.powerStation && level.powerStation[0] === nc && level.powerStation[1] === nr) {
+        return true;
+      }
+      if (lineSet.has(`${nc},${nr}`)) {
+        return true;
+      }
+      return placedEquipment.some((item) => item.type === "panel" && item.col === nc && item.row === nr);
+    });
+  }
+
+  function getBatteryKwh(item) {
+    const charge = Math.max(0, Math.min(1, typeof item.charge === "number" ? item.charge : 0.5));
+    return Math.round(charge * BATTERY_CAPACITY_KWH * 10) / 10;
+  }
+
+  function getTotalStoredKwh(level) {
+    let total = 0;
+    placedEquipment.forEach((item) => {
+      if (item.type === "battery" && isBatteryLinked(item.col, item.row, level)) {
+        total += getBatteryKwh(item);
+      }
+    });
+    return Math.round(total * 10) / 10;
+  }
+
+  function updateBatteries(netPowerKw, dtHours, level) {
+    if (!level || dtHours <= 0) {
+      return 0;
+    }
+    const linked = placedEquipment.filter(
+      (item) => item.type === "battery" && isBatteryLinked(item.col, item.row, level)
+    );
+    if (linked.length === 0) {
+      return 0;
+    }
+
+    const energyDelta = netPowerKw * dtHours;
+    const perBattery = energyDelta / linked.length;
+    let applied = 0;
+
+    linked.forEach((item) => {
+      const currentKwh = Math.max(0, Math.min(BATTERY_CAPACITY_KWH, (item.charge || 0) * BATTERY_CAPACITY_KWH));
+      const nextKwh = Math.max(0, Math.min(BATTERY_CAPACITY_KWH, currentKwh + perBattery));
+      applied += nextKwh - currentKwh;
+      item.charge = nextKwh / BATTERY_CAPACITY_KWH;
+    });
+
+    updateBatteryStorageUI();
+    return Math.round(applied * 100) / 100;
+  }
+
+  function drawBatteryBadges(targetCtx, x, y, s, kwh, linked) {
+    if (linked) {
+      const lw = 34;
+      const lh = 13;
+      const lx = x + Math.round((s - lw) / 2);
+      const ly = y + 3;
+      targetCtx.fillStyle = "#3b8a57";
+      targetCtx.fillRect(lx, ly, lw, lh);
+      targetCtx.strokeStyle = "#1f3a2e";
+      targetCtx.lineWidth = 1.5;
+      targetCtx.strokeRect(lx, ly, lw, lh);
+      targetCtx.fillStyle = "#fbf5e6";
+      targetCtx.font = "bold 9px 'Courier New', monospace";
+      targetCtx.textAlign = "center";
+      targetCtx.textBaseline = "middle";
+      targetCtx.fillText("LINK", lx + lw / 2, ly + lh / 2 + 0.5);
+    }
+
+    const label = `${kwh.toFixed(1)} kWh`;
+    const bw = Math.max(52, label.length * 6.5 + 8);
+    const bh = 15;
+    const bx = x + Math.round((s - bw) / 2);
+    const by = y + s - bh - 3;
+    targetCtx.fillStyle = "#1f3a2e";
+    targetCtx.fillRect(bx, by, bw, bh);
+    targetCtx.fillStyle = "#76c893";
+    targetCtx.font = "bold 9.5px 'Courier New', monospace";
+    targetCtx.textAlign = "center";
+    targetCtx.textBaseline = "middle";
+    targetCtx.fillText(label, bx + bw / 2, by + bh / 2 + 0.5);
+  }
+
+  function updateBatteryStorageUI() {
+    const el = document.getElementById("battery-storage-display");
+    if (!el) {
+      return;
+    }
+    const total = activeLevel ? getTotalStoredKwh(activeLevel) : 0;
+    el.textContent = `${total.toFixed(1)} kWh`;
+  }
+
   function updateSolarOutputUI() {
     const solarEl = document.getElementById("solar-output-display");
     if (!solarEl) {
@@ -553,6 +676,9 @@
         drawPanelOutputLabel(ctx, x, y, tileSize, kw);
       } else if (item.type === "battery") {
         drawBattery(ctx, x, y, tileSize, item.charge);
+        const linked = isBatteryLinked(item.col, item.row, level);
+        const kwh = getBatteryKwh(item);
+        drawBatteryBadges(ctx, x, y, tileSize, kwh, linked);
       }
     });
 
@@ -610,6 +736,7 @@
     lastRejection = "";
     updateBudgetUI();
     updateSolarOutputUI();
+    updateBatteryStorageUI();
     updateStatusUI(`Placed ${selectedTool === "panel" ? "Solar Panel" : "Battery"} at (${tile.col}, ${tile.row})`);
     drawFarmBoard(activeLevel);
   }
@@ -707,6 +834,7 @@
     updateToolButtons();
     updateBudgetUI();
     updateSolarOutputUI();
+    updateBatteryStorageUI();
     updateStatusUI(`${level.name} — ${level.cols}×${level.rows} grid`);
     drawFarmBoard(level);
   }
@@ -1004,6 +1132,9 @@
     storageKey: STORAGE_KEY,
     calculatePanelOutput: (col, row, level) => calculatePanelOutput(col, row, level || activeLevel),
     calculateTotalSolarOutput: (level) => calculateTotalSolarOutput(level || activeLevel),
+    isBatteryLinked: (col, row, level) => isBatteryLinked(col, row, level || activeLevel),
+    getTotalStoredKwh: (level) => getTotalStoredKwh(level || activeLevel),
+    updateBatteries: (netPowerKw, dtHours, level) => updateBatteries(netPowerKw, dtHours, level || activeLevel),
   };
 
   bindMainMenuEvents();
