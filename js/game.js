@@ -1079,9 +1079,14 @@
 
     const mainMenu = document.getElementById("main-menu");
     const gameplayScreen = document.getElementById("gameplay-screen");
+    const levelSelectScreen = document.getElementById("level-select-screen");
     if (mainMenu) {
       mainMenu.hidden = true;
       mainMenu.classList.remove("screen-active");
+    }
+    if (levelSelectScreen) {
+      levelSelectScreen.hidden = true;
+      levelSelectScreen.classList.remove("screen-active");
     }
     if (gameplayScreen) {
       gameplayScreen.hidden = false;
@@ -1284,9 +1289,12 @@
     }
 
     if (btnLevelSelect) {
-      btnLevelSelect.addEventListener("click", () => {
-        setMenuStatus("Level Select coming next.");
-      });
+      btnLevelSelect.addEventListener("click", showLevelSelect);
+    }
+
+    const btnLevelSelectBack = document.getElementById("btn-level-select-back");
+    if (btnLevelSelectBack) {
+      btnLevelSelectBack.addEventListener("click", showMainMenu);
     }
 
     if (btnFreeBuild) {
@@ -1308,11 +1316,155 @@
     }
   }
 
+  function getLevelStatus(level) {
+    if (!level) {
+      return "Locked";
+    }
+    if (Array.isArray(saveData.completedLevels) && saveData.completedLevels.includes(level.id)) {
+      return "Cleared";
+    }
+    if (
+      level.requiresLevelId &&
+      (!Array.isArray(saveData.completedLevels) || !saveData.completedLevels.includes(level.requiresLevelId))
+    ) {
+      return "Locked";
+    }
+    return "Available";
+  }
+
+  function renderLevelSelectPreview(canvasEl, level) {
+    if (!canvasEl || !level) {
+      return;
+    }
+    const pctx = canvasEl.getContext("2d");
+    pctx.imageSmoothingEnabled = false;
+    const cols = level.cols || 7;
+    const rows = level.rows || 5;
+    const s = Math.floor(Math.min(canvasEl.width / cols, canvasEl.height / rows));
+    const ox = Math.floor((canvasEl.width - cols * s) / 2);
+    const oy = Math.floor((canvasEl.height - rows * s) / 2);
+
+    pctx.fillStyle = "#5c8549";
+    pctx.fillRect(0, 0, canvasEl.width, canvasEl.height);
+
+    const shadeSet = getTileSet(level.shadeTiles);
+    const roadSet = getTileSet(level.road);
+    const treeSet = getTileSet(level.trees);
+    const rockSet = getTileSet(level.rocks);
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x = ox + c * s;
+        const y = oy + r * s;
+        const key = `${c},${r}`;
+        if (roadSet.has(key)) {
+          pctx.fillStyle = "#d2be96";
+        } else if (shadeSet.has(key)) {
+          pctx.fillStyle = "#4c6b45";
+        } else {
+          pctx.fillStyle = (r + c) % 2 === 0 ? "#88b86a" : "#7cab5f";
+        }
+        pctx.fillRect(x, y, s, s);
+
+        if (treeSet.has(key)) {
+          pctx.fillStyle = "#2f6a3b";
+          pctx.fillRect(x + 4, y + 3, s - 8, s - 6);
+        }
+        if (rockSet.has(key)) {
+          pctx.fillStyle = "#7a827a";
+          pctx.fillRect(x + 5, y + 5, s - 10, s - 8);
+        }
+      }
+    }
+
+    if (level.powerStation) {
+      const [sc, sr] = level.powerStation;
+      pctx.fillStyle = "#e2b13c";
+      pctx.fillRect(ox + sc * s + 2, oy + sr * s + 2, s - 4, s - 4);
+      pctx.strokeStyle = "#1f3a2e";
+      pctx.lineWidth = 2;
+      pctx.strokeRect(ox + sc * s + 2, oy + sr * s + 2, s - 4, s - 4);
+    }
+  }
+
+  function showLevelSelect() {
+    stopShiftLoop();
+    const loadingScreen = document.getElementById("loading-screen");
+    const mainMenu = document.getElementById("main-menu");
+    const gameplayScreen = document.getElementById("gameplay-screen");
+    const levelSelectScreen = document.getElementById("level-select-screen");
+    const gridEl = document.getElementById("level-cards-grid");
+
+    if (loadingScreen) loadingScreen.hidden = true;
+    if (mainMenu) mainMenu.hidden = true;
+    if (gameplayScreen) gameplayScreen.hidden = true;
+    if (levelSelectScreen) levelSelectScreen.hidden = false;
+
+    if (!gridEl || !window.SOLAR_FARM_LEVELS) {
+      return;
+    }
+
+    gridEl.innerHTML = "";
+    window.SOLAR_FARM_LEVELS.campaign.forEach((level) => {
+      const status = getLevelStatus(level);
+      const isLocked = status === "Locked";
+      const bestScore =
+        saveData.bestScores && typeof saveData.bestScores[level.id] === "number"
+          ? saveData.bestScores[level.id]
+          : null;
+
+      const card = document.createElement("article");
+      card.className = `level-card${isLocked ? " locked" : ""}`;
+
+      const preview = document.createElement("canvas");
+      preview.className = "level-card-canvas";
+      preview.width = 168;
+      preview.height = 120;
+      renderLevelSelectPreview(preview, level);
+
+      const head = document.createElement("div");
+      head.className = "level-card-head";
+      const title = document.createElement("h2");
+      title.className = "level-card-title";
+      title.textContent = level.name;
+      const badge = document.createElement("span");
+      badge.className = `level-status-badge badge-${status.toLowerCase()}`;
+      badge.textContent = status;
+      head.appendChild(title);
+      head.appendChild(badge);
+
+      const desc = document.createElement("p");
+      desc.className = "level-card-desc";
+      desc.textContent = level.subtitle || "";
+
+      const scoreEl = document.createElement("div");
+      scoreEl.className = "level-card-score";
+      scoreEl.textContent = bestScore !== null ? `Best Score: ${bestScore}` : "Best Score: —";
+
+      const actionBtn = document.createElement("button");
+      actionBtn.className = isLocked ? "btn btn-secondary" : "btn btn-primary";
+      actionBtn.type = "button";
+      actionBtn.disabled = isLocked;
+      actionBtn.textContent = isLocked ? "Locked" : status === "Cleared" ? "Replay" : "Play";
+      if (!isLocked) {
+        actionBtn.addEventListener("click", () => openGameplay(level));
+      }
+
+      card.appendChild(preview);
+      card.appendChild(head);
+      card.appendChild(desc);
+      card.appendChild(scoreEl);
+      card.appendChild(actionBtn);
+      gridEl.appendChild(card);
+    });
+  }
+
   function showMainMenu() {
     stopShiftLoop();
     const loadingScreen = document.getElementById("loading-screen");
     const mainMenu = document.getElementById("main-menu");
     const gameplayScreen = document.getElementById("gameplay-screen");
+    const levelSelectScreen = document.getElementById("level-select-screen");
     const btnContinue = document.getElementById("btn-continue");
 
     if (loadingScreen) {
@@ -1322,6 +1474,10 @@
     if (gameplayScreen) {
       gameplayScreen.hidden = true;
       gameplayScreen.classList.remove("screen-active");
+    }
+    if (levelSelectScreen) {
+      levelSelectScreen.hidden = true;
+      levelSelectScreen.classList.remove("screen-active");
     }
     if (mainMenu) {
       mainMenu.hidden = false;
