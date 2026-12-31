@@ -109,6 +109,7 @@
     {
       id: "evening-rush",
       name: "Evening Rush",
+      farmTitle: "Sunset Farm",
       subtitle: "Carry stored power through fading sunlight and two peak demand surges.",
       hint: "Charge batteries during the bright opening surplus to survive both evening demand peaks.",
       requiresLevelId: "cloud-crossing",
@@ -133,25 +134,32 @@
       ],
       shadeTiles: [
         [0, 0],
-        [0, 1],
+        [6, 0],
       ],
       trees: [
         [0, 0],
         [6, 0],
-        [0, 4],
       ],
       rocks: [
         [6, 4],
       ],
       road: [
-        [3, 2],
-        [3, 3],
+        [5, 2],
+        [5, 3],
+        [5, 4],
+        [6, 2],
       ],
-      powerStation: [3, 4],
+      powerStation: [1, 4],
       powerLines: [
-        { from: [3, 4], to: [3, 3] },
-        { from: [3, 4], to: [2, 4] },
-        { from: [3, 4], to: [4, 4] },
+        { from: [1, 4], to: [1, 3] },
+        { from: [1, 4], to: [2, 4] },
+      ],
+      previewEquipment: [
+        { type: "panel", col: 2, row: 1 },
+        { type: "panel", col: 3, row: 1 },
+        { type: "panel", col: 4, row: 1 },
+        { type: "battery", col: 2, row: 4, charge: 0.92 },
+        { type: "battery", col: 1, row: 3, charge: 0.85 },
       ],
       initialEquipment: [],
     },
