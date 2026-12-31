@@ -134,7 +134,7 @@
       ],
       shadeTiles: [
         [0, 0],
-        [6, 0],
+        [0, 1],
       ],
       trees: [
         [0, 0],
@@ -144,10 +144,10 @@
         [6, 4],
       ],
       road: [
+        [5, 1],
         [5, 2],
         [5, 3],
-        [5, 4],
-        [6, 2],
+        [6, 3],
       ],
       powerStation: [1, 4],
       powerLines: [
@@ -157,9 +157,9 @@
       previewEquipment: [
         { type: "panel", col: 2, row: 1 },
         { type: "panel", col: 3, row: 1 },
-        { type: "panel", col: 4, row: 1 },
-        { type: "battery", col: 2, row: 4, charge: 0.92 },
-        { type: "battery", col: 1, row: 3, charge: 0.85 },
+        { type: "panel", col: 2, row: 2 },
+        { type: "battery", col: 1, row: 3, charge: 0.9 },
+        { type: "battery", col: 2, row: 4, charge: 0.85 },
       ],
       initialEquipment: [],
     },
