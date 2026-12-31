@@ -5,6 +5,7 @@
     {
       id: "first-light",
       name: "First Light",
+      farmTitle: "Sunny Meadow",
       subtitle: "Tutorial: place two sunny panels, link one battery, and ride out the 12 → 28 → 14 kW demand wave.",
       hint: "Tutorial: Place 2 sunny panels, connect 1 battery beside a panel/line/station, then press Start.",
       cols: 7,
@@ -42,6 +43,11 @@
         { from: [3, 4], to: [3, 3] },
         { from: [3, 4], to: [2, 4] },
         { from: [3, 4], to: [4, 4] },
+      ],
+      previewEquipment: [
+        { type: "panel", col: 2, row: 1 },
+        { type: "panel", col: 4, row: 1 },
+        { type: "battery", col: 2, row: 4, charge: 0.75 },
       ],
       initialEquipment: [],
     },

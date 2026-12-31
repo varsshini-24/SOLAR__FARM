@@ -1699,112 +1699,91 @@
     );
   }
 
-  function drawFarmPreview() {
+  function drawFarmPreview(level) {
     const previewCanvas = document.getElementById("preview-canvas");
     if (!previewCanvas) {
       return;
     }
+    const targetLevel =
+      level || (window.SOLAR_FARM_LEVELS && window.SOLAR_FARM_LEVELS.campaign[0]);
+    if (!targetLevel) {
+      return;
+    }
+
+    const headerEl = document.querySelector(".preview-header");
+    if (headerEl) {
+      headerEl.textContent = targetLevel.farmTitle || targetLevel.name || "Farm Preview";
+    }
+
     const pctx = previewCanvas.getContext("2d");
     pctx.imageSmoothingEnabled = false;
 
-    const tile = 32;
-    const cols = previewCanvas.width / tile;
-    const rows = previewCanvas.height / tile;
+    const cols = targetLevel.cols || 7;
+    const rows = targetLevel.rows || 5;
+    const tileSize = Math.floor(Math.min(previewCanvas.width / cols, previewCanvas.height / rows));
+    const offsetX = Math.floor((previewCanvas.width - cols * tileSize) / 2);
+    const offsetY = Math.floor((previewCanvas.height - rows * tileSize) / 2);
 
-    // Grass base
+    pctx.fillStyle = "#5c8549";
+    pctx.fillRect(0, 0, previewCanvas.width, previewCanvas.height);
+
+    const shadeSet = getTileSet(targetLevel.shadeTiles);
+    const roadSet = getTileSet(targetLevel.road);
+    const treeSet = getTileSet(targetLevel.trees);
+    const rockSet = getTileSet(targetLevel.rocks);
+
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
-        pctx.fillStyle = (r + c) % 2 === 0 ? "#82ad68" : "#77a25f";
-        pctx.fillRect(c * tile, r * tile, tile, tile);
+        const x = offsetX + c * tileSize;
+        const y = offsetY + r * tileSize;
+        const key = `${c},${r}`;
+        if (roadSet.has(key)) {
+          drawRoadTile(pctx, x, y, tileSize);
+        } else if (shadeSet.has(key)) {
+          pctx.fillStyle = (r + c) % 2 === 0 ? "#4c6b45" : "#44613e";
+          pctx.fillRect(x, y, tileSize, tileSize);
+        } else {
+          pctx.fillStyle = (r + c) % 2 === 0 ? "#88b86a" : "#7cab5f";
+          pctx.fillRect(x, y, tileSize, tileSize);
+          pctx.fillStyle = "#9ec97e";
+          pctx.fillRect(x + 4, y + 6, 3, 3);
+          pctx.fillRect(x + tileSize - 8, y + tileSize - 8, 3, 3);
+        }
+        pctx.strokeStyle = "rgba(31, 58, 46, 0.22)";
+        pctx.lineWidth = 1;
+        pctx.strokeRect(x + 0.5, y + 0.5, tileSize - 1, tileSize - 1);
       }
     }
 
-    // Horizontal road
-    for (let c = 0; c < cols; c++) {
-      pctx.fillStyle = "#b8aa8e";
-      pctx.fillRect(c * tile, 2 * tile, tile, tile);
-      pctx.fillStyle = "#9c8f73";
-      pctx.fillRect(c * tile, 2 * tile + 2, tile, 2);
-      pctx.fillRect(c * tile, 2 * tile + 28, tile, 2);
-      if (c % 2 === 0) {
-        pctx.fillStyle = "#e8dfc8";
-        pctx.fillRect(c * tile + 8, 2 * tile + 15, 16, 2);
+    drawPowerLines(pctx, targetLevel.powerLines, tileSize, offsetX, offsetY);
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x = offsetX + c * tileSize;
+        const y = offsetY + r * tileSize;
+        const key = `${c},${r}`;
+        if (treeSet.has(key)) drawPixelTree(pctx, x, y, tileSize);
+        if (rockSet.has(key)) drawPixelRock(pctx, x, y, tileSize);
       }
     }
 
-    // Trees
-    const trees = [
-      [0, 0],
-      [7, 0],
-      [0, 5],
-      [7, 5],
-    ];
-    trees.forEach(([c, r]) => {
-      const x = c * tile;
-      const y = r * tile;
-      pctx.fillStyle = "#5c4028";
-      pctx.fillRect(x + 13, y + 20, 6, 8);
-      pctx.fillStyle = "#2f5f3a";
-      pctx.fillRect(x + 6, y + 6, 20, 16);
-      pctx.fillStyle = "#417a49";
-      pctx.fillRect(x + 8, y + 4, 16, 12);
+    if (targetLevel.powerStation) {
+      const [sc, sr] = targetLevel.powerStation;
+      drawPowerStation(pctx, offsetX + sc * tileSize, offsetY + sr * tileSize, tileSize);
+    }
+
+    const previewItems = Array.isArray(targetLevel.previewEquipment)
+      ? targetLevel.previewEquipment
+      : [];
+    previewItems.forEach((item) => {
+      const x = offsetX + item.col * tileSize;
+      const y = offsetY + item.row * tileSize;
+      if (item.type === "panel") {
+        drawSolarPanel(pctx, x, y, tileSize);
+      } else if (item.type === "battery") {
+        drawBattery(pctx, x, y, tileSize, item.charge);
+      }
     });
-
-    // Rock
-    pctx.fillStyle = "#6c706b";
-    pctx.fillRect(6 * tile + 8, 4 * tile + 12, 16, 12);
-    pctx.fillStyle = "#8e938d";
-    pctx.fillRect(6 * tile + 10, 4 * tile + 10, 12, 8);
-
-    // Solar Panels
-    const panels = [
-      [2, 1],
-      [3, 1],
-      [2, 3],
-      [3, 3],
-    ];
-    panels.forEach(([c, r]) => {
-      const x = c * tile;
-      const y = r * tile;
-      pctx.fillStyle = "#1f3a2e";
-      pctx.fillRect(x + 4, y + 6, 24, 20);
-      pctx.fillStyle = "#3f7ca6";
-      pctx.fillRect(x + 6, y + 8, 20, 16);
-      pctx.fillStyle = "#6bb2d9";
-      pctx.fillRect(x + 6, y + 8, 9, 7);
-      pctx.fillStyle = "#1f3a2e";
-      pctx.fillRect(x + 15, y + 8, 2, 16);
-      pctx.fillRect(x + 6, y + 15, 20, 2);
-    });
-
-    // Batteries
-    const batteries = [
-      [4, 3],
-      [5, 3],
-    ];
-    batteries.forEach(([c, r]) => {
-      const x = c * tile;
-      const y = r * tile;
-      pctx.fillStyle = "#1f3a2e";
-      pctx.fillRect(x + 7, y + 6, 18, 22);
-      pctx.fillRect(x + 12, y + 3, 8, 3);
-      pctx.fillStyle = "#3b8a57";
-      pctx.fillRect(x + 9, y + 9, 14, 16);
-      pctx.fillStyle = "#76c893";
-      pctx.fillRect(x + 11, y + 11, 10, 5);
-    });
-
-    // Power Station
-    const sx = 5 * tile;
-    const sy = 1 * tile;
-    pctx.fillStyle = "#1f3a2e";
-    pctx.fillRect(sx + 2, sy + 4, 28, 24);
-    pctx.fillStyle = "#fbf5e6";
-    pctx.fillRect(sx + 4, sy + 6, 24, 20);
-    pctx.fillStyle = "#e2b13c";
-    pctx.fillRect(sx + 6, sy + 8, 20, 8);
-    pctx.fillStyle = "#1f3a2e";
-    pctx.fillRect(sx + 12, sy + 18, 8, 8);
   }
 
   function updateSoundButton() {
