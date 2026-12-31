@@ -130,29 +130,22 @@
     sctx.fillStyle = p < 0.5 ? "#f2d399" : "#f7c768";
     sctx.fillRect(0, 32, w, 12);
 
-    // Rising golden-yellow pixel disc
+    // Rising pixel sun
     const sunX = 48;
     const sunY = Math.round(46 - p * 18);
-    sctx.fillStyle = "#d9921e";
-    sctx.fillRect(sunX - 10, sunY - 6, 20, 12);
-    sctx.fillRect(sunX - 6, sunY - 10, 12, 20);
-    sctx.fillStyle = "#f2c138";
-    sctx.fillRect(sunX - 8, sunY - 6, 16, 12);
-    sctx.fillRect(sunX - 6, sunY - 8, 12, 16);
-    sctx.fillStyle = "#ffe67a";
+    sctx.fillStyle = "#e2b13c";
+    sctx.fillRect(sunX - 10, sunY - 10, 20, 20);
+    sctx.fillStyle = "#f9dc78";
+    sctx.fillRect(sunX - 8, sunY - 8, 16, 16);
+    sctx.fillStyle = "#fff1b8";
     sctx.fillRect(sunX - 4, sunY - 4, 8, 8);
 
-    // Short mustard-orange pixel rays
-    if (p > 0.25) {
-      sctx.fillStyle = "#d98218";
+    // Pixel rays
+    if (p > 0.35) {
+      sctx.fillStyle = "#f9dc78";
       sctx.fillRect(sunX - 1, sunY - 15, 2, 3);
-      sctx.fillRect(sunX - 1, sunY + 12, 2, 3);
-      sctx.fillRect(sunX - 15, sunY - 1, 3, 2);
-      sctx.fillRect(sunX + 12, sunY - 1, 3, 2);
-      sctx.fillRect(sunX - 11, sunY - 11, 2, 2);
-      sctx.fillRect(sunX + 9, sunY - 11, 2, 2);
-      sctx.fillRect(sunX - 11, sunY + 9, 2, 2);
-      sctx.fillRect(sunX + 9, sunY + 9, 2, 2);
+      sctx.fillRect(sunX - 16, sunY - 1, 3, 2);
+      sctx.fillRect(sunX + 13, sunY - 1, 3, 2);
     }
 
     // Hills / ground
@@ -191,25 +184,17 @@
   function drawPixelTree(targetCtx, x, y, s) {
     // Ground shadow
     targetCtx.fillStyle = "rgba(31, 58, 46, 0.25)";
-    targetCtx.fillRect(x + Math.round(s * 0.22), y + Math.round(s * 0.78), Math.round(s * 0.56), Math.round(s * 0.12));
-    // Short brown trunk
-    targetCtx.fillStyle = "#5c3b20";
-    targetCtx.fillRect(x + Math.round(s * 0.42), y + Math.round(s * 0.6), Math.round(s * 0.16), Math.round(s * 0.22));
-    targetCtx.fillStyle = "#7a5230";
-    targetCtx.fillRect(x + Math.round(s * 0.44), y + Math.round(s * 0.6), Math.round(s * 0.06), Math.round(s * 0.2));
-    // Stepped green canopy with darker shading
-    targetCtx.fillStyle = "#1d4227";
-    targetCtx.fillRect(x + Math.round(s * 0.18), y + Math.round(s * 0.38), Math.round(s * 0.64), Math.round(s * 0.24));
-    targetCtx.fillRect(x + Math.round(s * 0.24), y + Math.round(s * 0.24), Math.round(s * 0.52), Math.round(s * 0.16));
-    targetCtx.fillRect(x + Math.round(s * 0.34), y + Math.round(s * 0.14), Math.round(s * 0.32), Math.round(s * 0.12));
-    // Mid-green highlight tiers
+    targetCtx.fillRect(x + s * 0.22, y + s * 0.76, s * 0.58, s * 0.14);
+    // Trunk
+    targetCtx.fillStyle = "#5c4028";
+    targetCtx.fillRect(x + s * 0.42, y + s * 0.58, s * 0.16, s * 0.24);
+    // Foliage layers
+    targetCtx.fillStyle = "#1f4729";
+    targetCtx.fillRect(x + s * 0.2, y + s * 0.24, s * 0.6, s * 0.38);
     targetCtx.fillStyle = "#2f6a3b";
-    targetCtx.fillRect(x + Math.round(s * 0.22), y + Math.round(s * 0.36), Math.round(s * 0.5), Math.round(s * 0.18));
-    targetCtx.fillRect(x + Math.round(s * 0.28), y + Math.round(s * 0.22), Math.round(s * 0.4), Math.round(s * 0.16));
-    // Bright top highlight
-    targetCtx.fillStyle = "#4c9652";
-    targetCtx.fillRect(x + Math.round(s * 0.36), y + Math.round(s * 0.16), Math.round(s * 0.22), Math.round(s * 0.1));
-    targetCtx.fillRect(x + Math.round(s * 0.3), y + Math.round(s * 0.28), Math.round(s * 0.14), Math.round(s * 0.1));
+    targetCtx.fillRect(x + s * 0.24, y + s * 0.16, s * 0.52, s * 0.36);
+    targetCtx.fillStyle = "#488f50";
+    targetCtx.fillRect(x + s * 0.3, y + s * 0.18, s * 0.28, s * 0.2);
   }
 
   function drawPixelRock(targetCtx, x, y, s) {
